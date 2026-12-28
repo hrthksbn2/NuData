@@ -1,10 +1,19 @@
-import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useEffect, useState } from 'react'
+import { registerSW } from 'virtual:pwa-register'
 
 export default function App() {
-  const {
-    needRefresh: [needRefresh],
-    updateServiceWorker
-  } = useRegisterSW({ immediate: true })
+  const [needRefresh, setNeedRefresh] = useState(false)
+  const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
+
+  useEffect(() => {
+    const updateSW = registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        setNeedRefresh(true)
+      }
+    })
+    setUpdateServiceWorker(() => updateSW)
+  }, [])
 
   return (
     <main className="app-shell">
@@ -34,7 +43,7 @@ export default function App() {
       {needRefresh && (
         <aside className="update-notice" role="status">
           <span>A new NuData version is ready.</span>
-          <button onClick={() => updateServiceWorker(true)}>Update now</button>
+          <button onClick={() => updateServiceWorker?.()}>Update now</button>
         </aside>
       )}
     </main>
