@@ -114,14 +114,14 @@
 .brand{font-size:17px;letter-spacing:-.8px}
 .brand-mark{width:27px;height:27px}
 .workspace-label{font-size:8px;letter-spacing:.19em}
-.dashboard-page{width:min(1120px,100%);padding:clamp(44px,8vh,88px) 0 72px}
-.dashboard-heading{position:relative;margin:0 0 clamp(34px,7vh,76px);padding-left:clamp(0px,8vw,116px)}
+.dashboard-page{width:min(1120px,100%);padding:clamp(30px,5vh,54px) 0 56px}
+.dashboard-heading{position:relative;margin:0 0 clamp(22px,3.5vh,38px);padding-left:clamp(0px,8vw,116px)}
 .dashboard-heading:before{content:"01 / WORKSPACE";position:absolute;left:0;top:13px;color:var(--accent);font:600 9px/1 ui-monospace,monospace;letter-spacing:.12em;writing-mode:vertical-rl;transform:rotate(180deg)}
 .dashboard-heading .eyebrow{font-size:9px;letter-spacing:.24em}
 .dashboard-heading h1{font-size:clamp(76px,13vw,168px);line-height:.72;letter-spacing:-.105em;font-weight:900;margin:23px 0 22px;max-width:900px;white-space:nowrap}
 .dashboard-heading p{font-size:12px;letter-spacing:.02em;margin-left:6px}
-.dashboard-tools{grid-template-columns:repeat(12,minmax(0,1fr));gap:0 24px;align-items:stretch}
-.tool-card{position:relative;grid-column:span 4;min-height:176px;padding:16px 0 19px;border:0;border-radius:0;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent);background:transparent;box-shadow:none;display:grid;grid-template-columns:38px 1fr;grid-template-rows:1fr auto;column-gap:12px;align-items:end;transition:transform .22s ease,color .22s ease}
+.dashboard-tools{grid-template-columns:repeat(12,minmax(0,1fr));gap:0 18px;align-items:stretch}
+.tool-card{position:relative;grid-column:span 4;min-height:138px;padding:12px 0 14px;border:0;border-radius:0;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent);background:transparent;box-shadow:none;display:grid;grid-template-columns:38px 1fr;grid-template-rows:1fr auto;column-gap:12px;align-items:end;transition:transform .22s ease,color .22s ease}
 .tool-card:nth-child(1),.tool-card:nth-child(4){grid-column:span 5}
 .tool-card:nth-child(2),.tool-card:nth-child(5){grid-column:span 3}
 .tool-card:nth-child(3),.tool-card:nth-child(6){grid-column:span 4}
@@ -135,25 +135,25 @@
 .tool-card:nth-child(2) .tool-name{font-size:clamp(25px,3.5vw,44px)}
 .tool-card:nth-child(4) .tool-name{font-size:clamp(26px,3.7vw,46px)}
 .tool-card:nth-child(6) .tool-name{font-size:clamp(17px,2.2vw,25px)}
-.dashboard-account{display:grid;grid-template-columns:1fr auto;align-items:end;gap:30px;margin-top:clamp(45px,9vh,100px);padding-left:clamp(0px,8vw,116px)}
+.dashboard-account{display:grid;grid-template-columns:1fr auto;align-items:end;gap:30px;margin-top:clamp(30px,5vh,54px);padding-left:clamp(0px,8vw,116px)}
 .profile-summary{display:flex;gap:clamp(30px,7vw,100px);margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .profile-summary>div{gap:8px}
 .summary-label{font:600 8px/1 ui-monospace,monospace;letter-spacing:.18em}
 .profile-summary strong{font-size:13px;font-weight:550;letter-spacing:-.02em}
 .dashboard-account .edit-profile-button{background:none;padding:0 0 3px;border-bottom:1px solid var(--accent);border-radius:0;color:var(--ink);font-size:10px;min-height:26px}
-.workspace-page{width:min(1080px,100%);padding:clamp(30px,6vh,66px) 0 80px}
-.workspace-heading{position:relative;margin:0 0 clamp(30px,6vh,62px);padding-left:clamp(0px,7vw,96px)}
+.workspace-page{width:min(1080px,100%);padding:clamp(24px,4vh,44px) 0 58px}
+.workspace-heading{position:relative;margin:0 0 clamp(22px,3.5vh,38px);padding-left:clamp(0px,7vw,96px)}
 .workspace-heading .back-link{position:absolute;left:0;top:7px;margin:0;font:10px/1.4 ui-monospace,monospace;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
 .workspace-heading .eyebrow{font-size:9px;letter-spacing:.22em}
 .workspace-heading h1{font-size:clamp(58px,10vw,118px);font-weight:880;line-height:.78;letter-spacing:-.095em;margin:22px 0 18px;overflow-wrap:anywhere}
 .workspace-heading p{font-size:12px;max-width:52ch}
-.inspection-form{gap:clamp(28px,5vh,52px)}
+.inspection-form{gap:clamp(20px,3vh,30px)}
 .inspection-section{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-.section-heading{align-items:baseline;gap:15px;margin:0 0 22px;padding:0 0 10px;border:0;position:relative}
+.section-heading{align-items:baseline;gap:15px;margin:0 0 15px;padding:0 0 8px;border:0;position:relative}
 .section-heading:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:1px;background:color-mix(in srgb,var(--ink) 17%,transparent)}
 .section-heading .section-index{font:10px/1 ui-monospace,monospace;color:var(--accent)}
 .section-heading h2{font-size:clamp(17px,2vw,22px);font-weight:720;letter-spacing:-.055em}
-.inspection-fields{column-gap:clamp(20px,4vw,54px);row-gap:22px}
+.inspection-fields{column-gap:clamp(20px,4vw,54px);row-gap:16px}
 .inspection-field{gap:7px}
 .inspection-label,.field-name{font-size:10px;font-weight:600;letter-spacing:.015em}
 .field-input,.profile-row input,.rental-field>input,.listing-filter-field input,.listing-filter-field select,.date-field,.currency-input,.phone-input,.profile-phone-input{border:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:0;background:transparent;box-shadow:none;min-height:39px;padding-inline:2px}
@@ -183,11 +183,11 @@
 .listing-detail{margin-top:36px}
 .detail-grid{column-gap:35px;row-gap:10px}
 .detail-item{border:0;padding:10px 0}
-.rental-card{gap:28px}
-.rental-fields{gap:24px 38px}
+.rental-card{gap:18px}
+.rental-fields{gap:17px 28px}
 .rental-total{border:0;padding-top:20px;font-size:12px}
 .rental-total strong{font-size:clamp(28px,5vw,46px);letter-spacing:-.07em}
-.calculation-layout{gap:42px}
+.calculation-layout{gap:26px}
 .calculation-subsection{padding:0}
 .calculation-subheading{border:0;padding:0;margin-bottom:22px}
 .calculation-subheading h3{font-size:20px;letter-spacing:-.05em}
@@ -204,33 +204,33 @@
  .topbar-tools{gap:7px}
  .theme-picker{gap:4px}
  .theme-picker select{max-width:104px}
- .dashboard-page{padding:48px 0 54px}
- .dashboard-heading{padding-left:0;margin-bottom:38px}
- .dashboard-heading:before{position:static;display:block;writing-mode:initial;transform:none;margin-bottom:18px}
+ .dashboard-page{padding:34px 0 44px}
+ .dashboard-heading{padding-left:0;margin-bottom:25px}
+ .dashboard-heading:before{position:static;display:block;writing-mode:initial;transform:none;margin-bottom:11px}
  .dashboard-heading h1{font-size:clamp(66px,19vw,94px);line-height:.75;letter-spacing:-.105em;margin:0 0 18px}
  .dashboard-heading p{margin-left:3px;font-size:11px}
- .dashboard-tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:0 15px}
- .tool-card,.tool-card:nth-child(n){grid-column:span 3;min-height:132px;padding:12px 0 15px;grid-template-columns:24px 1fr;column-gap:5px}
- .tool-card:nth-child(1){grid-column:span 6;min-height:174px}
+ .dashboard-tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:0 11px}
+ .tool-card,.tool-card:nth-child(n){grid-column:span 3;min-height:108px;padding:9px 0 11px;grid-template-columns:24px 1fr;column-gap:5px}
+ .tool-card:nth-child(1){grid-column:span 6;min-height:138px}
  .tool-card:nth-child(4){grid-column:span 4}
  .tool-card:nth-child(5){grid-column:span 2}
- .tool-card:nth-child(6){grid-column:span 6;min-height:108px}
+ .tool-card:nth-child(6){grid-column:span 6;min-height:92px}
  .tool-name{font-size:clamp(21px,6vw,30px)}
  .tool-card:nth-child(1) .tool-name{font-size:clamp(48px,13vw,68px)}
  .tool-card:nth-child(2) .tool-name{font-size:clamp(25px,7vw,34px)}
  .tool-card:nth-child(4) .tool-name{font-size:clamp(22px,6vw,30px)}
  .tool-card:nth-child(5) .tool-name{font-size:clamp(17px,4.7vw,23px)}
  .tool-card:nth-child(6) .tool-name{font-size:25px}
- .dashboard-account{grid-template-columns:1fr;gap:23px;margin-top:42px;padding-left:0}
+ .dashboard-account{grid-template-columns:1fr;gap:23px;margin-top:30px;padding-left:0}
  .profile-summary{gap:26px}
- .workspace-page{padding:28px 0 58px}
- .workspace-heading{padding-left:0;margin-bottom:36px}
- .workspace-heading .back-link{position:static;display:flex;writing-mode:initial;transform:none;margin:0 0 28px}
+ .workspace-page{padding:22px 0 44px}
+ .workspace-heading{padding-left:0;margin-bottom:25px}
+ .workspace-heading .back-link{position:static;display:flex;writing-mode:initial;transform:none;margin:0 0 19px}
  .workspace-heading h1{font-size:clamp(54px,15vw,82px);line-height:.78;margin:18px 0 16px}
  .workspace-heading p{font-size:11px}
- .inspection-form{gap:38px}
- .section-heading{margin-bottom:17px}
- .inspection-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+ .inspection-form{gap:26px}
+ .section-heading{margin-bottom:12px}
+ .inspection-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 11px}
  .wide-field{grid-column:1/-1}
  .inspection-label{font-size:9px}
  .field-input{font-size:14px;min-height:37px}
@@ -249,10 +249,10 @@
  .listing-filter-grid{gap:12px}
  .listing-filter-field input,.listing-filter-field select{height:37px}
  .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 15px}
- .rental-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 14px}
+ .rental-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 11px}
  .rental-field{font-size:10px}
  .rental-total strong{font-size:30px}
- .calculation-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .calculation-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .calculation-result{grid-column:1/-1}
  .calculation-line{font-size:10px}
  .calculation-result strong{font-size:19px}
