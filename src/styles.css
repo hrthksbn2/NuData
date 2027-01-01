@@ -39,3 +39,6 @@
 input[type="date"]{display:block;width:100%;max-width:100%;min-width:0;padding-right:8px}
 
 @media(max-width:700px){input,textarea,select{font-size:16px!important;}}
+
+.rental-message-box{margin-top:15px;padding:22px;border:1px solid var(--line);border-radius:12px;background:#fff}.rental-message-box .section-heading{justify-content:space-between}.rental-message-box pre{margin:0;padding:15px;border-radius:8px;background:#f7f9fc;color:#273247;font:12px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.template-pending{color:var(--muted);font-size:9px;font-weight:700;letter-spacing:1px}.rental-message-box>.continue-button:disabled{margin-top:16px}
+@media(max-width:700px){.rental-message-box{padding:16px 13px}.rental-message-box pre{font-size:11px}}
