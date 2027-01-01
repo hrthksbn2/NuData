@@ -171,9 +171,15 @@ function CompassField({ value, onChange }: { value: string | string[]; onChange:
     {sensorError && !open && <span className="compass-error">{sensorError}</span>}
   </div>
 }
-function PhoneField({ value, onChange, placeholder = 'Phone number', className = 'field-input' }: { value: string; onChange: (value: string) => void; placeholder?: string; className?: string }) {
-  const localNumber = String(value || '').replace(/^\\+?60\\s*/, '').replace(/^0+/, '');
-  return <span className="phone-input"><span className="phone-prefix">+60</span><input className={className} type="tel" inputMode="tel" autoComplete="tel-national" value={localNumber} onChange={e => onChange(e.target.value.replace(/^\\+?60\\s*/, '').replace(/^0+/, ''))} placeholder={placeholder} /></span>;
+function normalizePhoneNumber(value: string) {
+  const phone = String(value || '').trim().replace(/[()\\s.-]/g, '');
+  if (!phone) return '';
+  if (phone.startsWith('+')) return phone;
+  return '+60' + phone.replace(/^0+/, '');
+}
+function PhoneField({ value, onChange, placeholder = 'Phone number', className = 'field-input', wrapperClassName = 'phone-input', id }: { value: string; onChange: (value: string) => void; placeholder?: string; className?: string; wrapperClassName?: string; id?: string }) {
+  const displayValue = value ? normalizePhoneNumber(value) : '';
+  return <span className={wrapperClassName}><input id={id} className={className} type="tel" inputMode="tel" autoComplete="tel" value={displayValue} onFocus={() => { if (!displayValue) onChange('+60'); }} onChange={e => onChange(e.target.value)} placeholder="+60" /></span>;
 }
 
 function Field({ field, value, onChange }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void }) {
@@ -292,14 +298,14 @@ export default function App() {
   }, [activeListing?.id])
   const hasInspectionData = Object.values(data).some(value => Array.isArray(value) ? value.length > 0 : String(value).trim() !== '')
   function requestInspectionExit() { if (hasInspectionData) setShowInspectionExit(true); else setPage('dashboard') }
-  function saveInspectionDraftAndExit() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); setShowInspectionExit(false); setPage('dashboard') } catch { /* keep the form open if storage is unavailable */ } }
+  function saveInspectionDraftAndExit() { try { const phoneIds = sections.flatMap(section => section.fields.filter(field => 'type' in field && field.type === 'tel').map(field => field.id)); const savedData = { ...data }; phoneIds.forEach(id => { if (typeof savedData[id] === 'string') savedData[id] = normalizePhoneNumber(savedData[id] as string) }); localStorage.setItem(DRAFT_KEY, JSON.stringify(savedData)); setShowInspectionExit(false); setPage('dashboard') } catch { /* keep the form open if storage is unavailable */ } }
   function discardInspectionAndExit() { localStorage.removeItem(DRAFT_KEY); setData({}); setSignature(''); setShowInspectionExit(false); setPage('dashboard') }
   const requiredComplete = useMemo(() => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim() && profile.username.trim() && (profile.passwordHash && profile.passwordSalt || passwordInput.length >= 8)), [profile, passwordInput])
   function updateField(field: keyof Profile, value: string) { setProfile(current => ({ ...current, [field]: value })) }
   async function saveAndContinue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!requiredComplete) return
     try {
-      let nextProfile = { ...profile, username: profile.username.trim(), contact: profile.contact.trim() ? '+60' + profile.contact.replace(/^\\+?60\\s*/, '').replace(/^0+/, '') : '', otherContact: profile.otherContact.trim() ? '+60' + profile.otherContact.replace(/^\\+?60\\s*/, '').replace(/^0+/, '') : '' }
+      let nextProfile = { ...profile, username: profile.username.trim(), contact: normalizePhoneNumber(profile.contact), otherContact: normalizePhoneNumber(profile.otherContact) }
       if (passwordInput) { const credentials = await hashPassword(passwordInput); nextProfile = { ...nextProfile, passwordSalt: credentials.salt, passwordHash: credentials.hash } }
       localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile)); setProfile(nextProfile); setPasswordInput(''); setPage('dashboard')
     } catch { window.alert('Unable to save your profile securely on this device. Please try again.') }
@@ -401,7 +407,7 @@ TOTAL = *${money(String(handoverTotal))}*
   }
   async function saveListing() {
     if (!newCoverFile) { window.alert('Please add at least one property image before saving this Listing.'); return }
-    const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature, externalImageLink: '' }
+    const phoneIds = sections.flatMap(section => section.fields.filter(field => 'type' in field && field.type === 'tel').map(field => field.id)); const savedData = { ...data }; phoneIds.forEach(id => { if (typeof savedData[id] === 'string') savedData[id] = normalizePhoneNumber(savedData[id] as string) }); const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: savedData, signature, externalImageLink: '' }
     try {
       await saveListingCover(record.id, newCoverFile)
       const next = [record, ...listings]
@@ -422,7 +428,7 @@ TOTAL = *${money(String(handoverTotal))}*
     {page === 'profile' ? <section className="profile-page">
       <div className="page-heading"><div className="eyebrow">GETTING STARTED</div><h1>Personal Information</h1><p>Enter your details to set up your NuData workspace.</p></div>
       <form className="profile-form" onSubmit={saveAndContinue}><div className="profile-grid" aria-label="Personal information fields">
-        {([{id:'name',label:'Name',placeholder:'Your full name',type:'text'},{id:'renNumber',label:'REN Number',placeholder:'Your REN number',type:'text'},{id:'agency',label:'Agency',placeholder:'Agency name',type:'text'},{id:'contact',label:'Contact',placeholder:'Phone number',type:'tel'},{id:'otherContact',label:'Other Contact',placeholder:'Phone number (optional)',type:'tel'},{id:'username',label:'Username',placeholder:'Create a username',type:'text'}] as const).map((f,i)=><label className="profile-row" htmlFor={'profile-'+f.id} key={f.id}><span className="row-number">{String(i+1).padStart(2,'0')}</span><span className="field-name">{f.label} {([0,1,2,3,5].includes(i)) && <span className="required">*</span>}</span>{f.type==='tel' ? <span className="profile-phone-input"><span className="phone-prefix">+60</span><input id={'profile-'+f.id} type="tel" inputMode="tel" autoComplete="tel-national" value={String(profile[f.id] || '').replace(/^\\+?60\\s*/, '').replace(/^0+/, '')} onChange={e=>updateField(f.id, e.target.value.replace(/^\\+?60\\s*/, '').replace(/^0+/, ''))} placeholder={f.placeholder} required={[0,1,2,3,5].includes(i)}/></span> : <input id={'profile-'+f.id} type={f.type} autoComplete={f.id==='username'?'username':'off'} value={profile[f.id]} onChange={e=>updateField(f.id,e.target.value)} placeholder={f.placeholder} required={[0,1,2,3,5].includes(i)}/>}</label>)}
+        {([{id:'name',label:'Name',placeholder:'Your full name',type:'text'},{id:'renNumber',label:'REN Number',placeholder:'Your REN number',type:'text'},{id:'agency',label:'Agency',placeholder:'Agency name',type:'text'},{id:'contact',label:'Contact',placeholder:'Phone number',type:'tel'},{id:'otherContact',label:'Other Contact',placeholder:'Phone number (optional)',type:'tel'},{id:'username',label:'Username',placeholder:'Create a username',type:'text'}] as const).map((f,i)=><label className="profile-row" htmlFor={'profile-'+f.id} key={f.id}><span className="row-number">{String(i+1).padStart(2,'0')}</span><span className="field-name">{f.label} {([0,1,2,3,5].includes(i)) && <span className="required">*</span>}</span>{f.type==='tel' ? <PhoneField id={'profile-'+f.id} wrapperClassName="profile-phone-input" value={String(profile[f.id] || '')} onChange={value=>updateField(f.id, value)} placeholder={f.placeholder} className="" /> : <input id={'profile-'+f.id} type={f.type} autoComplete={f.id==='username'?'username':'off'} value={profile[f.id]} onChange={e=>updateField(f.id,e.target.value)} placeholder={f.placeholder} required={[0,1,2,3,5].includes(i)}/>}</label>)}
         <label className="profile-row" htmlFor="profile-password"><span className="row-number">07</span><span className="field-name">Password <span className="required">*</span></span><input id="profile-password" type="password" autoComplete="new-password" value={passwordInput} onChange={e=>setPasswordInput(e.target.value)} placeholder={profile.passwordHash ? 'Leave blank to keep current password' : 'At least 8 characters'} required={!profile.passwordHash} minLength={profile.passwordHash ? undefined : 8}/></label>
         <p className="profile-security-note">Password is stored as a salted hash on this device, never as plain text. Use this same password to confirm Listing deletion.</p>
       </div><div className="form-bottom"><span className="required-note"><span className="required">*</span> Required fields</span><button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span>→</span></button></div></form>
