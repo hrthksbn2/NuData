@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent
 import { registerSW } from 'virtual:pwa-register'
 import { getListingCover, removeListingCover, saveListingCover } from './listingCover'
 
-type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string; username: string; passwordSalt: string; passwordHash: string }
+type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string; username: string; passwordSalt: string; passwordHash: string; recoverySalt: string; recoveryHash: string }
 type InspectionData = Record<string, string | string[]>
 type Listing = { id: string; savedAt: string; data: InspectionData; signature: string; externalImageLink?: string; telegramLink?: string }
-const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '', username: '', passwordSalt: '', passwordHash: '' }
+const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '', username: '', passwordSalt: '', passwordHash: '', recoverySalt: '', recoveryHash: '' }
 const PROFILE_KEY = 'nudata.profile.v1'
 const LISTINGS_KEY = 'nudata.listings.v1'
 const DRAFT_KEY = 'nudata.inspection.draft.v1'
@@ -132,6 +132,14 @@ async function verifyPassword(password: string, salt: string, expectedHash: stri
   if (!salt || !expectedHash) return false
   return (await hashPassword(password, salt)).hash === expectedHash
 }
+
+function generateRecoveryKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(20))
+  const raw = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase()
+  return raw.match(/.{1,4}/g)?.join('-') || raw
+}
+function normalizeRecoveryKey(value: string) { return value.toUpperCase().replace(/[^A-F0-9]/g, '') }
+
 function readListings(): Listing[] {
   try { return JSON.parse(localStorage.getItem(LISTINGS_KEY) || '[]') as Listing[] } catch { return [] }
 }
