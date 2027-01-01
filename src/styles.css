@@ -73,3 +73,6 @@
 
 /* Fixed country-code prefix for profile contact fields. */
 .profile-phone-input{width:100%;min-width:0;height:42px;display:flex;align-items:center;overflow:hidden;border:1px solid #e5e9f0;border-radius:7px;background:#fbfcfe}.profile-phone-input:focus-within{border-color:#8ba4e9;background:#fff;box-shadow:0 0 0 3px #315cce12}.profile-phone-input .phone-prefix{flex:0 0 auto;padding:0 0 0 12px;color:#53627a;font-size:14px;font-weight:650}.profile-row .profile-phone-input input{height:40px;min-width:0;flex:1;border:0;border-radius:0;background:transparent;box-shadow:none}.profile-row .profile-phone-input input:focus{border:0;box-shadow:none;background:transparent}.choice-other-input{margin-top:8px;max-width:240px}
+
+/* Shared +60 prefix for every telephone field across NuData forms. */
+.phone-input{width:100%;min-width:0;display:flex;align-items:center;overflow:hidden;border:1px solid #e5e9f0;border-radius:7px;background:#fbfcfe}.phone-input:focus-within{border-color:#8ba4e9;background:#fff;box-shadow:0 0 0 3px #315cce12}.phone-input .phone-prefix{flex:0 0 auto;padding-left:12px;color:#53627a;font-size:14px;font-weight:650}.phone-input .field-input{min-width:0;flex:1;border:0;border-radius:0;background:transparent;box-shadow:none}.phone-input .field-input:focus{border:0;box-shadow:none;background:transparent}
