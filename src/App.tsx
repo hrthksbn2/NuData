@@ -178,7 +178,7 @@ function normalizePhoneNumber(value: string) {
   return '+60' + phone.replace(/^0+/, '');
 }
 function PhoneField({ value, onChange, placeholder = 'Phone number', className = 'field-input', wrapperClassName = 'phone-input', id }: { value: string; onChange: (value: string) => void; placeholder?: string; className?: string; wrapperClassName?: string; id?: string }) {
-  const displayValue = value ? normalizePhoneNumber(value) : '';
+  const displayValue = value || '';
   return <span className={wrapperClassName}><input id={id} className={className} type="tel" inputMode="tel" autoComplete="tel" value={displayValue} onFocus={() => { if (!displayValue) onChange('+60'); }} onChange={e => onChange(e.target.value)} placeholder="+60" /></span>;
 }
 
