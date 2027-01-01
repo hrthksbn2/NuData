@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { registerSW } from 'virtual:pwa-register'
-import { getListingCover, saveListingCover } from './gallery'
+import { getListingCover, saveListingCover } from './listingCover'
 
 type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string }
 type InspectionData = Record<string, string | string[]>
