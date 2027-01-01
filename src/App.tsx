@@ -176,20 +176,20 @@ export default function App() {
   const rentalTotal = ['security','advance','utilities','agreement'].reduce((sum,key) => sum + Number(rental[key as keyof RentalData] || 0), 0)
   const bookingTotal = Number(rental.advance || 0) + Number(rental.agreement || 0)
   const handoverTotal = Number(rental.security || 0) + Number(rental.utilities || 0)
-  const rentalTemplate = `*FOR TENANT*
+  const rentalTemplate = `*DEPOSIT:*
 
 A) *2 Months Security Deposit* – _*Refundable in full / in part* at the end of the tenancy, provided there are no damages, repair costs, or other deductions due to the tenant._
 B) *1 Month Advance Rental* – _The first month’s rental, paid in advance as the booking payment._
 C) *½ Month Utilities Deposit* – _*Refundable in full / in part* at the end of the tenancy, provided there are no outstanding utility bills (electricity, water, etc.)._
 D) *Tenancy Agreement (TA)* – _Fee for preparing and stamping the tenancy agreement at LHDN._
 
-...................................................
+.................................
+
+*PAYMENT STRUCTURE*
+_This sum will be paid in *TWO installments* – once upon *BOOKING*, and once *BEFORE / DURING KEY HAND OVER*._
 
 • Monthly rent : *${money(rental.rent)}*
 • Rental period : *${rental.years} ${Number(rental.years) === 1 ? 'year' : 'years'}*
-
-*PAYMENT STRUCTURE* 
-_This sum will be paid in *TWO installments* – once upon *BOOKING*, and once *BEFORE / DURING KEY HAND OVER*._
 
 1) BOOKING : to agent
 • B + D 
@@ -238,10 +238,15 @@ TOTAL = *${money(String(handoverTotal))}*
         </div>
         <div className="rental-total"><span>Total Initial Payment</span><strong>{money(String(rentalTotal))}</strong></div>
       </div>
-      <div className="rental-preview">
-        <div className="section-heading"><h2>Message Template</h2><span className="template-live">LIVE PREVIEW</span></div>
-        {rentalComplete ? <pre>{rentalTemplate}</pre> : <p className="template-hint">Fill in the rental amount and all four deposit amounts to generate the message. Enter RM 0.00 if a deposit does not apply.</p>}
-        <div className="rental-copy-row"><button className="continue-button" type="button" disabled={!rentalComplete} onClick={copyRentalTemplate}>Copy Template <span>⧉</span></button>{copyStatus&&<span className="copy-status" role="status">{copyStatus}</span>}</div>
+      <div className="rental-message-box">
+        <div className="section-heading"><h2>FOR TENANT</h2><span className="template-live">LIVE PREVIEW</span></div>
+        {rentalComplete ? <pre>{rentalTemplate}</pre> : <p className="template-hint">Fill in the rental amount and all four deposit amounts to generate the tenant message. Enter RM 0.00 if a deposit does not apply.</p>}
+        <div className="rental-copy-row"><button className="continue-button" type="button" disabled={!rentalComplete} onClick={copyRentalTemplate}>Copy for Tenant <span>⧉</span></button>{copyStatus&&<span className="copy-status" role="status">{copyStatus}</span>}</div>
+      </div>
+      <div className="rental-message-box rental-vendor-box">
+        <div className="section-heading"><h2>FOR VENDOR</h2><span className="template-pending">TEMPLATE PENDING</span></div>
+        <p className="template-hint">Vendor message template will be added when you provide the wording.</p>
+        <button className="continue-button" type="button" disabled>Copy for Vendor <span>⧉</span></button>
       </div>
     </section> : page === 'inspection' ? <section className="workspace-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
