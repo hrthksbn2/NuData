@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { registerSW } from 'virtual:pwa-register'
-import { getListingCover, saveListingCover } from './listingCover'
+import { getListingCover, removeListingCover, saveListingCover } from './listingCover'
 
-type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string }
+type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string; username: string; passwordSalt: string; passwordHash: string }
 type InspectionData = Record<string, string | string[]>
 type Listing = { id: string; savedAt: string; data: InspectionData; signature: string; externalImageLink?: string; telegramLink?: string }
-const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '' }
+const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '', username: '', passwordSalt: '', passwordHash: '' }
 const PROFILE_KEY = 'nudata.profile.v1'
 const LISTINGS_KEY = 'nudata.listings.v1'
 const DRAFT_KEY = 'nudata.inspection.draft.v1'
@@ -111,6 +111,16 @@ function compassDirection(degrees: number) {
 function readProfile(): Profile {
   try { const saved = localStorage.getItem(PROFILE_KEY); return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile } catch { return emptyProfile }
 }
+async function hashPassword(password: string, saltHex?: string): Promise<{ salt: string; hash: string }> {
+  const saltBytes = saltHex ? Uint8Array.from(saltHex.match(/.{1,2}/g) || [], byte => parseInt(byte, 16)) : crypto.getRandomValues(new Uint8Array(16))
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: 210000, hash: 'SHA-256' }, key, 256)
+  return { salt: Array.from(saltBytes, byte => byte.toString(16).padStart(2, '0')).join(''), hash: Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, '0')).join('') }
+}
+async function verifyPassword(password: string, salt: string, expectedHash: string): Promise<boolean> {
+  if (!salt || !expectedHash) return false
+  return (await hashPassword(password, salt)).hash === expectedHash
+}
 function readListings(): Listing[] {
   try { return JSON.parse(localStorage.getItem(LISTINGS_KEY) || '[]') as Listing[] } catch { return [] }
 }
@@ -189,9 +199,7 @@ function ListingCard({ item, index, total, onOpen }: { item: Listing; index: num
   return <button className="listing-record" type="button" onClick={onOpen}>
     {coverUrl ? <img className="listing-record-cover" src={coverUrl} alt="" /> : <span className="listing-record-cover listing-record-cover-empty" aria-hidden="true" />}
     <span className="tool-number">{String(total-index).padStart(2,'0')}</span>
-    <strong>{String(item.data.address || item.data.vendorName || 'Property listing')}</strong>
-    <span>{item.data.propertyType || 'Property type not specified'}</span>
-    <small>{new Date(item.savedAt).toLocaleDateString()}</small>
+    <span className="listing-record-info"><strong>{String(item.data.address || item.data.vendorName || 'Property listing')}</strong><span>{String(item.data.propertyType || 'Property type not specified')}</span><small>{new Date(item.savedAt).toLocaleDateString()}</small></span>
   </button>
 }
 
@@ -222,8 +230,9 @@ export default function App() {
   const [needRefresh, setNeedRefresh] = useState(false)
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
+  const [passwordInput, setPasswordInput] = useState('')
   const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure' | 'rental'>(() => {
-    const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() ? 'dashboard' : 'profile'
+    const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() && p.username.trim() && p.passwordSalt && p.passwordHash ? 'dashboard' : 'profile'
   })
   const [data, setData] = useState<InspectionData>(readDraft)
   const [signature, setSignature] = useState('')
@@ -239,6 +248,9 @@ export default function App() {
   const [rental, setRental] = useState<RentalData>(emptyRental)
   const [copyStatus, setCopyStatus] = useState('')
   const [showInspectionExit, setShowInspectionExit] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
   useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
 
   useEffect(() => { setExternalImageLink(activeListing?.externalImageLink || activeListing?.telegramLink || '') }, [activeListing?.id])
@@ -275,11 +287,15 @@ export default function App() {
   function requestInspectionExit() { if (hasInspectionData) setShowInspectionExit(true); else setPage('dashboard') }
   function saveInspectionDraftAndExit() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); setShowInspectionExit(false); setPage('dashboard') } catch { /* keep the form open if storage is unavailable */ } }
   function discardInspectionAndExit() { localStorage.removeItem(DRAFT_KEY); setData({}); setSignature(''); setShowInspectionExit(false); setPage('dashboard') }
-  const requiredComplete = useMemo(() => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim()), [profile])
+  const requiredComplete = useMemo(() => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim() && profile.username.trim() && (profile.passwordHash && profile.passwordSalt || passwordInput.length >= 8)), [profile, passwordInput])
   function updateField(field: keyof Profile, value: string) { setProfile(current => ({ ...current, [field]: value })) }
-  function saveAndContinue(event: FormEvent<HTMLFormElement>) {
+  async function saveAndContinue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!requiredComplete) return
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); setPage('dashboard') } catch { /* keep form open */ }
+    try {
+      let nextProfile = { ...profile, username: profile.username.trim() }
+      if (passwordInput) { const credentials = await hashPassword(passwordInput); nextProfile = { ...nextProfile, passwordSalt: credentials.salt, passwordHash: credentials.hash } }
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile)); setProfile(nextProfile); setPasswordInput(''); setPage('dashboard')
+    } catch { window.alert('Unable to save your profile securely on this device. Please try again.') }
   }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
   const today = new Date()
@@ -350,6 +366,17 @@ TOTAL = *${money(String(handoverTotal))}*
       window.alert('Unable to save the link on this device.')
     }
   }
+  async function confirmDeleteListing() {
+    if (!activeListing) return
+    setDeleteError('')
+    try {
+      if (!(await verifyPassword(deletePassword, profile.passwordSalt, profile.passwordHash))) { setDeleteError('Incorrect password. Listing was not deleted.'); return }
+      const next = listings.filter(item => item.id !== activeListing.id)
+      localStorage.setItem(LISTINGS_KEY, JSON.stringify(next))
+      setListings(next); setActiveListing(null); setShowDeleteConfirm(false); setDeletePassword(''); setCoverStatus('')
+      await removeListingCover(activeListing.id)
+    } catch { setDeleteError('Unable to verify or delete this Listing. Please try again.') }
+  }
   async function saveExistingListingCover() {
     if (!activeListing || !coverUploadFile) return
     setCoverStatus('Saving image…')
@@ -388,7 +415,9 @@ TOTAL = *${money(String(handoverTotal))}*
     {page === 'profile' ? <section className="profile-page">
       <div className="page-heading"><div className="eyebrow">GETTING STARTED</div><h1>Personal Information</h1><p>Enter your details to set up your NuData workspace.</p></div>
       <form className="profile-form" onSubmit={saveAndContinue}><div className="profile-grid" aria-label="Personal information fields">
-        {([{id:'name',label:'Name',placeholder:'Your full name',type:'text'},{id:'renNumber',label:'REN Number',placeholder:'Your REN number',type:'text'},{id:'agency',label:'Agency',placeholder:'Agency name',type:'text'},{id:'contact',label:'Contact',placeholder:'+06',type:'tel'},{id:'otherContact',label:'Other Contact',placeholder:'+06 (optional)',type:'tel'}] as const).map((f,i)=><label className="profile-row" htmlFor={'profile-'+f.id} key={f.id}><span className="row-number">{String(i+1).padStart(2,'0')}</span><span className="field-name">{f.label} {i<4 && <span className="required">*</span>}</span><input id={'profile-'+f.id} type={f.type} value={profile[f.id]} onChange={e=>updateField(f.id,e.target.value)} placeholder={f.placeholder} required={i<4}/></label>)}
+        {([{id:'name',label:'Name',placeholder:'Your full name',type:'text'},{id:'renNumber',label:'REN Number',placeholder:'Your REN number',type:'text'},{id:'agency',label:'Agency',placeholder:'Agency name',type:'text'},{id:'contact',label:'Contact',placeholder:'+06',type:'tel'},{id:'otherContact',label:'Other Contact',placeholder:'+06 (optional)',type:'tel'},{id:'username',label:'Username',placeholder:'Create a username',type:'text'}] as const).map((f,i)=><label className="profile-row" htmlFor={'profile-'+f.id} key={f.id}><span className="row-number">{String(i+1).padStart(2,'0')}</span><span className="field-name">{f.label} {([0,1,2,3,5].includes(i)) && <span className="required">*</span>}</span><input id={'profile-'+f.id} type={f.type} autoComplete="username" value={profile[f.id]} onChange={e=>updateField(f.id,e.target.value)} placeholder={f.placeholder} required={[0,1,2,3,5].includes(i)}/></label>)}
+        <label className="profile-row" htmlFor="profile-password"><span className="row-number">07</span><span className="field-name">Password <span className="required">*</span></span><input id="profile-password" type="password" autoComplete="new-password" value={passwordInput} onChange={e=>setPasswordInput(e.target.value)} placeholder={profile.passwordHash ? 'Leave blank to keep current password' : 'At least 8 characters'} required={!profile.passwordHash} minLength={profile.passwordHash ? undefined : 8}/></label>
+        <p className="profile-security-note">Password is stored as a salted hash on this device, never as plain text. Use this same password to confirm Listing deletion.</p>
       </div><div className="form-bottom"><span className="required-note"><span className="required">*</span> Required fields</span><button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span>→</span></button></div></form>
     </section> : page === 'dashboard' ? <section className="dashboard-page">
       <div className="dashboard-heading"><div className="eyebrow">YOUR WORKSPACE</div><h1>Dashboard</h1><p>Welcome, {profile.name.split(' ')[0]}.</p></div>
@@ -481,7 +510,7 @@ TOTAL = *${money(String(handoverTotal))}*
       {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
       {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <div className="listing-records">{listings.map((item,i)=><ListingCard key={item.id} item={item} index={i} total={listings.length} onOpen={()=>setActiveListing(item)}/>)}</div>}
       {activeListing && <div className="listing-detail">
-        <div className="section-heading"><h2>Listing Details</h2><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div>
+        <div className="section-heading"><h2>Listing Details</h2><div className="listing-detail-actions"><button type="button" className="discard-button" onClick={()=>{setDeletePassword('');setDeleteError('');setShowDeleteConfirm(true)}}>Delete Listing</button><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div></div>
         <div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>
         {activeListing.signature&&<div className="detail-signature"><span>Vendor Signature</span><img src={activeListing.signature} alt="Vendor digital signature"/></div>}
         <section className="listing-cover-section" aria-label="Property image">
@@ -506,6 +535,7 @@ TOTAL = *${money(String(handoverTotal))}*
       </div>}
       <div className="inspection-actions"><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>New Inspection <span>+</span></button></div>
     </section>}
+    {showDeleteConfirm && <div className="modal-backdrop" role="presentation"><section className="inspection-exit-modal" role="dialog" aria-modal="true" aria-labelledby="delete-listing-title"><h2 id="delete-listing-title">Delete Listing?</h2><p>This permanently removes this Listing and its saved thumbnail from this device. Enter your Profile password to confirm.</p><label className="delete-password-field"><span>Password</span><input type="password" autoComplete="current-password" value={deletePassword} onChange={event=>{setDeletePassword(event.target.value);setDeleteError('')}} onKeyDown={event=>{if(event.key==='Enter') void confirmDeleteListing()}}/></label>{deleteError && <p className="delete-error" role="alert">{deleteError}</p>}<div className="inspection-exit-actions"><button type="button" className="edit-profile-button" onClick={()=>setShowDeleteConfirm(false)}>Cancel</button><button type="button" className="discard-button" disabled={!deletePassword} onClick={()=>void confirmDeleteListing()}>Delete Listing</button></div></section></div>}
     {showInspectionExit && <div className="modal-backdrop" role="presentation"><section className="inspection-exit-modal" role="dialog" aria-modal="true" aria-labelledby="inspection-exit-title"><h2 id="inspection-exit-title">Leave Inspection?</h2><p>Your inspection has entered information. Would you like to save it as a draft before leaving?</p><div className="inspection-exit-actions"><button type="button" className="edit-profile-button" onClick={()=>setShowInspectionExit(false)}>Stay</button><button type="button" className="discard-button" onClick={discardInspectionAndExit}>Don’t Save</button><button type="button" className="continue-button" onClick={saveInspectionDraftAndExit}>Save Draft</button></div></section></div>}
     <footer className="footer"><span>NuData</span><span>Version 0.1.0</span></footer>
     {needRefresh&&<aside className="update-notice" role="status"><span>A new NuData version is ready.</span><button onClick={()=>updateServiceWorker?.()}>Update now</button></aside>}
