@@ -261,7 +261,7 @@ TOTAL = *${money(String(handoverTotal))}*
             {calculationRate === 0 && <p className="calculation-note">Based on the selected category and estimated holding period, no RPGT is estimated. The RPGT calculation is disabled; Nett Profit remains available below.</p>}
           </div>
           <div className="calculation-subsection">
-            <div className="calculation-subheading"><h3>Subsection B · Nett Profit</h3><span>Always active</span></div>
+            <div className="calculation-subheading"><h3>Subsection B · Nett Profit</h3></div>
             <div className="calculation-fields">
               <div className="calculation-line"><span>SPA Selling Price</span><strong>{formatRM(calculationSellingPrice)}</strong></div>
               <div className="calculation-line"><span>Outstanding Loan (from Property Details)</span><strong>{formatRM(calculationLoan)}</strong></div>
