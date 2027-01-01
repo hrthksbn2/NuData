@@ -13,7 +13,7 @@ const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'Payment Stru
 const emptyRental = { rent: '', years: '1', security: '', advance: '', utilities: '', agreement: '' }
 type RentalData = typeof emptyRental
 function money(value: string) { const amount = Number(value || 0); return `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
-function propertyAddress(data: InspectionData) { return ['unitNo','floorNo','block','streetNo','streetName','city','postcode','district','state'].map(id => String(data[id] || '').trim()).filter(Boolean).join(', ') }
+function propertyAddress(data: InspectionData) { const unit = ['block','floorNo','unitNo'].map(id => String(data[id] || '').trim()).filter(Boolean).join('-'); const address = ['streetNo','streetName','city','postcode','district','state'].map(id => String(data[id] || '').trim()).filter(Boolean); return [unit, ...address].filter(Boolean).join(', ') }
 const sections = [
   { title: 'Inspection Information', fields: [
     { id: 'inspectionDate', label: 'Date', type: 'date' }, { id: 'caseNo', label: 'Case No', placeholder: 'Enter case number' },
@@ -21,8 +21,8 @@ const sections = [
     { id: 'companyContact', label: 'Contact (Company)', placeholder: 'Phone number', type: 'tel' }, { id: 'ic', label: 'Identification Card (IC)', placeholder: 'Enter IC number' }
   ]},
   { title: 'Property Identification', fields: [
-    { id: 'unitNo', label: 'Unit No.', placeholder: 'e.g. A-12-08' }, { id: 'floorNo', label: 'Floor No.', placeholder: 'e.g. 12' },
-    { id: 'block', label: 'Block', placeholder: 'e.g. Block A' }, { id: 'streetNo', label: 'Street No.', placeholder: 'e.g. No. 25' },
+    { id: 'unitNo', label: 'Unit No.', placeholder: 'e.g. 05' }, { id: 'floorNo', label: 'Floor No.', placeholder: 'e.g. 09' },
+    { id: 'block', label: 'Block', placeholder: 'e.g. A' }, { id: 'streetNo', label: 'Street No.', placeholder: 'e.g. No. 25' },
     { id: 'streetName', label: 'Street Name', placeholder: 'e.g. Jalan Ampang' }, { id: 'city', label: 'City', placeholder: 'Enter city' },
     { id: 'postcode', label: 'Postcode', placeholder: 'e.g. 50450' }, { id: 'district', label: 'District', placeholder: 'Enter district' },
     { id: 'state', label: 'State', placeholder: 'Enter state' },
