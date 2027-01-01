@@ -276,6 +276,7 @@ export default function App() {
   const [recoveryError, setRecoveryError] = useState('')
   const [recoveryKeyDisplay, setRecoveryKeyDisplay] = useState('')
   const [recoveryCopied, setRecoveryCopied] = useState(false)
+  const [recoveryKeyBusy, setRecoveryKeyBusy] = useState(false)
   const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure' | 'rental'>(() => {
     const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() && p.username.trim() && p.passwordSalt && p.passwordHash ? 'dashboard' : 'profile'
   })
@@ -371,6 +372,24 @@ export default function App() {
       setRecoveryMode(false); setRecoveryUsername(''); setRecoveryKeyInput(''); setRecoveryNewPassword(''); setRecoveryError('')
       setRecoveryKeyDisplay(newKey); setRecoveryCopied(false)
     } catch { setRecoveryError('Unable to reset password on this device. Please try again.') }
+  }
+  async function regenerateRecoveryKey() {
+    setRecoveryKeyBusy(true)
+    try {
+      const saved = readProfile()
+      if (!saved.username || !saved.passwordHash) throw new Error('Profile credentials are unavailable.')
+      const newKey = generateRecoveryKey()
+      const recovery = await hashPassword(normalizeRecoveryKey(newKey))
+      const nextProfile = { ...saved, recoverySalt: recovery.salt, recoveryHash: recovery.hash }
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile))
+      setProfile(nextProfile)
+      setRecoveryKeyDisplay(newKey)
+      setRecoveryCopied(false)
+    } catch {
+      window.alert('Unable to generate a new Recovery Key. Your current account data has not been changed.')
+    } finally {
+      setRecoveryKeyBusy(false)
+    }
   }
   function finishRecoveryKeyNotice() { setRecoveryKeyDisplay(''); setRecoveryCopied(false); setPage('dashboard') }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
@@ -495,6 +514,7 @@ TOTAL = *${money(String(handoverTotal))}*
         <label className="profile-row" htmlFor="profile-password"><span className="row-number">07</span><span className="field-name">{profile.passwordHash ? 'New Password' : 'Password'} <span className="required">*</span></span><input id="profile-password" type="password" autoComplete="new-password" value={passwordInput} onChange={e=>setPasswordInput(e.target.value)} placeholder={profile.passwordHash ? 'Leave blank to keep current password' : 'At least 8 characters'} required={!profile.passwordHash} minLength={8}/></label>
         {profile.passwordHash&&passwordInput&&<label className="profile-row"><span className="row-number" aria-hidden="true"></span><span className="field-name">Current Password</span><input type="password" autoComplete="current-password" value={currentPasswordInput} onChange={e=>setCurrentPasswordInput(e.target.value)} required/></label>}
         <p className="profile-security-note">Changing your password requires your current password. If forgotten, use your Recovery Key.</p>
+        <div className="profile-recovery-tools"><p>Forgot your password and lost your Recovery Key? If this NuData session is still open, generate a replacement here.</p><button type="button" className="edit-profile-button" onClick={()=>void regenerateRecoveryKey()} disabled={recoveryKeyBusy}>{recoveryKeyBusy ? "Generating…" : "Generate New Recovery Key"}</button></div>
       </div><div className="form-bottom"><span className="required-note"><span className="required">*</span> Required fields</span><button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span>→</span></button></div></form><button type="button" className="back-link" onClick={()=>{setRecoveryUsername(profile.username);setRecoveryMode(true)}}>Forgot password?</button>
     </>}
     </section> : page === 'dashboard' ? <section className="dashboard-page">
@@ -626,7 +646,7 @@ TOTAL = *${money(String(handoverTotal))}*
       <div className="inspection-actions"><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>New Inspection <span>+</span></button></div>
     </section>}
     {showDeleteConfirm && <div className="modal-backdrop" role="presentation"><section className="inspection-exit-modal" role="dialog" aria-modal="true" aria-labelledby="delete-listing-title"><h2 id="delete-listing-title">Delete Listing?</h2><p>This permanently removes this Listing and its saved thumbnail from this device. Enter your Profile password to confirm.</p><label className="delete-password-field"><span>Password</span><input type="password" autoComplete="current-password" value={deletePassword} onChange={event=>{setDeletePassword(event.target.value);setDeleteError('')}} onKeyDown={event=>{if(event.key==='Enter') void confirmDeleteListing()}}/></label>{deleteError && <p className="delete-error" role="alert">{deleteError}</p>}<div className="inspection-exit-actions"><button type="button" className="edit-profile-button" onClick={()=>setShowDeleteConfirm(false)}>Cancel</button><button type="button" className="discard-button" disabled={!deletePassword} onClick={()=>void confirmDeleteListing()}>Delete Listing</button></div></section></div>}
-    {recoveryKeyDisplay && <div className="modal-backdrop"><section className="inspection-exit-modal" role="dialog" aria-modal="true"><h2>Save Your Recovery Key</h2><p>This key is shown only once. Store it safely. It is required to reset a forgotten password. If you lose both password and key, the local account cannot be recovered.</p><strong style={{display:'block',wordBreak:'break-all',padding:'14px 0'}}>{recoveryKeyDisplay}</strong><div className="inspection-exit-actions"><button type="button" className="edit-profile-button" onClick={()=>{navigator.clipboard?.writeText(recoveryKeyDisplay).then(()=>setRecoveryCopied(true)).catch(()=>setRecoveryCopied(false))}}>{recoveryCopied?'Copied':'Copy Key'}</button><button type="button" className="continue-button" onClick={finishRecoveryKeyNotice}>I’ve Saved It</button></div></section></div>}
+    {recoveryKeyDisplay && <div className="modal-backdrop"><section className="inspection-exit-modal recovery-key-modal" role="dialog" aria-modal="true" aria-labelledby="recovery-key-title"><h2 id="recovery-key-title">Save Your Recovery Key</h2><p>This key is shown only once. Copy it and store it safely. It is required to reset a forgotten password.</p><strong className="recovery-key-value">{recoveryKeyDisplay}</strong><button type="button" className="continue-button recovery-copy-button" onClick={()=>{navigator.clipboard?.writeText(recoveryKeyDisplay).then(()=>setRecoveryCopied(true)).catch(()=>setRecoveryCopied(false))}}>{recoveryCopied?'Copied ✓':'COPY RECOVERY KEY'}</button>{!recoveryCopied && <p className="recovery-copy-hint">Copy the key before continuing. Keep this screen open until it is safely stored.</p>}<div className="inspection-exit-actions"><button type="button" className="continue-button" disabled={!recoveryCopied} onClick={finishRecoveryKeyNotice}>I’ve Saved It</button></div></section></div>}
     {showInspectionExit && <div className="modal-backdrop" role="presentation"><section className="inspection-exit-modal" role="dialog" aria-modal="true" aria-labelledby="inspection-exit-title"><h2 id="inspection-exit-title">Leave Inspection?</h2><p>Your inspection has entered information. Would you like to save it as a draft before leaving?</p><div className="inspection-exit-actions"><button type="button" className="edit-profile-button" onClick={()=>setShowInspectionExit(false)}>Stay</button><button type="button" className="discard-button" onClick={discardInspectionAndExit}>Don’t Save</button><button type="button" className="continue-button" onClick={saveInspectionDraftAndExit}>Save Draft</button></div></section></div>}
     <footer className="footer"><span>NuData</span><span>Version 0.1.0</span></footer>
     {needRefresh&&<aside className="update-notice" role="status"><span>A new NuData version is ready.</span><button onClick={()=>updateServiceWorker?.()}>Update now</button></aside>}
