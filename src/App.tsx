@@ -175,7 +175,34 @@ export default function App() {
   const calculationLoan = Number(data.outstandingLoan || 0)
   const calculationNettProfit = calculationSellingPrice - calculationLoan - calculationAgentFee - calculationLegalFee - calculationStampDuty - calculationRpgt
   const rentalTotal = ['security','advance','utilities','agreement'].reduce((sum,key) => sum + Number(rental[key as keyof RentalData] || 0), 0)
-  const rentalTemplate = `RENTAL PAYMENT DETAILS\n\nMonthly Rental: ${money(rental.rent)}\nTenancy Period: ${rental.years} ${Number(rental.years) === 1 ? 'year' : 'years'}\n\nDEPOSIT BREAKDOWN\n1. Security Deposit: ${money(rental.security)}\n2. Advance Rental: ${money(rental.advance)}\n3. Utilities Deposit: ${money(rental.utilities)}\n4. Tenancy Agreement: ${money(rental.agreement)}\n\nTotal Initial Payment: ${money(String(rentalTotal))}`
+  const bookingTotal = Number(rental.advance || 0) + Number(rental.agreement || 0)
+  const handoverTotal = Number(rental.security || 0) + Number(rental.utilities || 0)
+  const rentalTemplate = `*FOR TENANT*
+
+A) *2 Months Security Deposit* – _*Refundable in full / in part* at the end of the tenancy, provided there are no damages, repair costs, or other deductions due to the tenant._
+B) *1 Month Advance Rental* – _The first month’s rental, paid in advance as the booking payment._
+C) *½ Month Utilities Deposit* – _*Refundable in full / in part* at the end of the tenancy, provided there are no outstanding utility bills (electricity, water, etc.)._
+D) *Tenancy Agreement (TA)* – _Fee for preparing and stamping the tenancy agreement at LHDN._
+
+...................................................
+
+• Monthly rent : *${money(rental.rent)}*
+• Rental period : *${rental.years} ${Number(rental.years) === 1 ? 'year' : 'years'}*
+
+*PAYMENT STRUCTURE* 
+_This sum will be paid in *TWO installments* – once upon *BOOKING*, and once *BEFORE / DURING KEY HAND OVER*._
+
+1) BOOKING : to agent
+• B + D 
+• ${money(rental.advance)} + ${money(rental.agreement)}
+TOTAL = *${money(String(bookingTotal))}*
+
+2) BEFORE / DURING KEY HAND OVER : to owner
+• A + C 
+• ${money(rental.security)} + ${money(rental.utilities)}
+TOTAL = *${money(String(handoverTotal))}*
+
+# A + B + C + D = *${money(String(rentalTotal))}*`
   const rentalComplete = rental.rent.trim() !== '' && Number(rental.rent) > 0 && rental.years.trim() !== '' && Number(rental.years) >= 1 && Number.isInteger(Number(rental.years)) && ['security','advance','utilities','agreement'].every(key => rental[key as keyof RentalData].trim() !== '' && Number(rental[key as keyof RentalData]) >= 0)
   async function copyRentalTemplate() { try { await navigator.clipboard.writeText(rentalTemplate); setCopyStatus('Copied!') } catch { setCopyStatus('Copy unavailable on this browser.') } }
   function saveListing() {
@@ -203,7 +230,7 @@ export default function App() {
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('paymentStructure')}>← Payment Structure</button><div className="eyebrow">PAYMENT STRUCTURE</div><h1>Rental</h1><p>Enter the rental details to generate a ready-to-share payment summary.</p></div>
       <div className="rental-card">
         <div className="rental-fields">
-          <label className="rental-field"><span>Monthly Rental</span><div className="currency-input"><span>RM</span><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={rental.rent} onChange={e=>setRental(v=>({...v,rent:e.target.value}))}/></div></label>
+          <label className="rental-field"><span>Monthly Rental</span><div className="currency-input"><span>RM</span><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={rental.rent} onChange={e=>{const value=e.target.value;const amount=Number(value||0);setRental(v=>({...v,rent:value,security:value.trim()===''?'':(amount*2).toFixed(2),advance:value.trim()===''?'':amount.toFixed(2),utilities:value.trim()===''?'':(amount/2).toFixed(2)}))}}/></div></label>
           <label className="rental-field"><span>Tenancy Period (Years)</span><input type="number" min="1" step="1" inputMode="numeric" value={rental.years} onChange={e=>setRental(v=>({...v,years:e.target.value}))}/><small>Minimum contract period: 1 year</small></label>
         </div>
         <div className="section-heading"><h2>Deposit Breakdown</h2></div>
