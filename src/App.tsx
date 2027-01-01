@@ -13,6 +13,7 @@ const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'Payment Stru
 const emptyRental = { rent: '', years: '1', security: '', advance: '', utilities: '', agreement: '' }
 type RentalData = typeof emptyRental
 function money(value: string) { const amount = Number(value || 0); return `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
+function propertyAddress(data: InspectionData) { return ['unitNo','floorNo','block','streetNo','streetName','city','postcode','district','state'].map(id => String(data[id] || '').trim()).filter(Boolean).join(', ') }
 const sections = [
   { title: 'Inspection Information', fields: [
     { id: 'inspectionDate', label: 'Date', type: 'date' }, { id: 'caseNo', label: 'Case No', placeholder: 'Enter case number' },
@@ -20,7 +21,11 @@ const sections = [
     { id: 'companyContact', label: 'Contact (Company)', placeholder: 'Phone number', type: 'tel' }, { id: 'ic', label: 'Identification Card (IC)', placeholder: 'Enter IC number' }
   ]},
   { title: 'Property Identification', fields: [
-    { id: 'address', label: 'Property Address', placeholder: 'Full property address', type: 'textarea' },
+    { id: 'unitNo', label: 'Unit No.', placeholder: 'e.g. A-12-08' }, { id: 'floorNo', label: 'Floor No.', placeholder: 'e.g. 12' },
+    { id: 'block', label: 'Block', placeholder: 'e.g. Block A' }, { id: 'streetNo', label: 'Street No.', placeholder: 'e.g. No. 25' },
+    { id: 'streetName', label: 'Street Name', placeholder: 'e.g. Jalan Ampang' }, { id: 'city', label: 'City', placeholder: 'Enter city' },
+    { id: 'postcode', label: 'Postcode', placeholder: 'e.g. 50450' }, { id: 'district', label: 'District', placeholder: 'Enter district' },
+    { id: 'state', label: 'State', placeholder: 'Enter state' },
     { id: 'latitude', label: 'Latitude (DD)', placeholder: 'e.g. 3.1390', type: 'number' }, { id: 'longitude', label: 'Longitude (DD)', placeholder: 'e.g. 101.6869', type: 'number' },
     { id: 'position', label: 'Position', type: 'choice', options: ['Corner', 'Intermediate', 'End'] },
     { id: 'propertyType', label: 'Property Type', type: 'choice', options: ['Apartment','Condominium','Serviced Apartment','Flat','Townhouse','Terrace House','Semi-Detached House','Bungalow','Cluster House','Link House','Villa','Mansion','Commercial Lot','Shoplot','Office','Factory','Warehouse','Residential Land','Industrial Land','Agricultural Land','Development Land'] },
@@ -40,6 +45,8 @@ const sections = [
     { id: 'tenancyStatus', label: 'Tenancy Status?', type: 'choice', options: ['Vacant','Rented','Own Stay'] }, { id: 'ownLawyer', label: 'Own Lawyer?', type: 'choice', options: ['No','Yes'] }
   ]},
   { title: 'Property Details & Valuation', fields: [
+    { id: 'bedrooms', label: 'Number of Bedrooms', type: 'number', placeholder: '0' }, { id: 'bathrooms', label: 'Number of Bathrooms', type: 'number', placeholder: '0' },
+    { id: 'parking', label: 'Number of Parking', type: 'number', placeholder: '0' }, { id: 'facilities', label: 'Facilities', type: 'textarea', placeholder: 'Enter available facilities' },
     { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
     { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
     { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
@@ -212,7 +219,7 @@ function ListingCard({ item, index, total, onOpen }: { item: Listing; index: num
   return <button className="listing-record" type="button" onClick={onOpen}>
     {coverUrl ? <img className="listing-record-cover" src={coverUrl} alt="" /> : <span className="listing-record-cover listing-record-cover-empty" aria-hidden="true" />}
     <span className="tool-number">{String(total-index).padStart(2,'0')}</span>
-    <span className="listing-record-info"><strong>{String(item.data.address || item.data.vendorName || 'Property listing')}</strong><span>{String(item.data.propertyType || 'Property type not specified')}</span><small>{new Date(item.savedAt).toLocaleDateString()}</small></span>
+    <span className="listing-record-info"><strong>{String(propertyAddress(item.data) || item.data.address || item.data.vendorName || 'Property listing')}</strong><span>{String(item.data.propertyType || 'Property type not specified')}</span><small>{new Date(item.savedAt).toLocaleDateString()}</small></span>
   </button>
 }
 
@@ -520,7 +527,7 @@ TOTAL = *${money(String(handoverTotal))}*
       </div>
     </section> : <section className="workspace-page listing-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">YOUR RECORDS</div><h1>Listing</h1><p>{listings.length} saved {listings.length===1?'listing':'listings'}.</p></div>
-      {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
+      {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(propertyAddress(activeListing.data) || activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
       {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <div className="listing-records">{listings.map((item,i)=><ListingCard key={item.id} item={item} index={i} total={listings.length} onOpen={()=>setActiveListing(item)}/>)}</div>}
       {activeListing && <div className="listing-detail">
         <div className="section-heading"><h2>Listing Details</h2><div className="listing-detail-actions"><button type="button" className="discard-button" onClick={()=>{setDeletePassword('');setDeleteError('');setShowDeleteConfirm(true)}}>Delete Listing</button><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div></div>
