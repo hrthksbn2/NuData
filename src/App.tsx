@@ -98,6 +98,15 @@ function estimateRpgtRate(category: string, purchaseDate: string, disposalDate: 
 function formatRM(value: number) {
   return 'RM ' + value.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+function compassDirection(degrees: number) {
+  const directions = [
+    { short: 'N', full: 'North' }, { short: 'NE', full: 'North-East' },
+    { short: 'E', full: 'East' }, { short: 'SE', full: 'South-East' },
+    { short: 'S', full: 'South' }, { short: 'SW', full: 'South-West' },
+    { short: 'W', full: 'West' }, { short: 'NW', full: 'North-West' }
+  ]
+  return directions[Math.round(((degrees % 360) + 360) % 360 / 45) % 8]
+}
 function readProfile(): Profile {
   try { const saved = localStorage.getItem(PROFILE_KEY); return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile } catch { return emptyProfile }
 }
@@ -145,7 +154,7 @@ function CompassField({ value, onChange }: { value: string | string[]; onChange:
       <div className="compass-reading">{heading === null ? 'Waiting for compass…' : `${heading}°`}</div>
       {sensorError && <p className="compass-error">{sensorError}</p>}
       <p className="compass-hint">Point the top of your phone towards the property’s facing direction.</p>
-      <button type="button" className="primary-button" disabled={heading === null} onClick={() => { onChange(`${heading}°`); setOpen(false) }}>Save degree</button>
+      <button type="button" className="primary-button" disabled={heading === null} onClick={() => { onChange(`${heading}° — ${compassDirection(heading).full} (${compassDirection(heading).short})`); setOpen(false) }}>Save degree</button>
     </div></div>}
     {sensorError && !open && <span className="compass-error">{sensorError}</span>}
   </div>
@@ -214,7 +223,10 @@ export default function App() {
   const calculationRate = estimateRpgtRate(String(data.vendorCategory || ''), String(data.purchaseDate || ''), calculationDisposalDate)
   const calculationSellingPrice = Number(data.calcSellingPrice || 0)
   const calculationPurchasePrice = Number(data.calcPurchasePrice || 0)
-  const calculationAgentFee = calculationSellingPrice * 0.0324
+  const agentFeePriceSource = String(data.agentFeePriceSource || 'askingPrice')
+  const calculationAgentFeeBase = Number(data[agentFeePriceSource === 'lastPrice' ? 'lastPrice' : 'askingPrice'] || 0)
+  const calculationAgentFeeRate = Number(data.agentFeeRate ?? '3.24')
+  const calculationAgentFee = calculationAgentFeeBase * (Number.isFinite(calculationAgentFeeRate) ? calculationAgentFeeRate : 0) / 100
   const calculationLegalAndStampDuty = Number(data.calcLegalAndStampDuty ?? (Number(data.calcLegalFee || 0) + Number(data.calcStampDuty || 0)))
   const calculationGain = calculationSellingPrice - calculationPurchasePrice - calculationAgentFee - calculationLegalAndStampDuty
   const calculationRpgt = calculationRate && calculationRate > 0 ? Math.max(0, calculationGain) * calculationRate / 100 : 0
@@ -304,7 +316,7 @@ TOTAL = *${money(String(handoverTotal))}*
             <div className="calculation-fields">
               <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00" disabled={calculationRate === 0}/></label>
               <label className="inspection-field"><span className="inspection-label">SPA Purchase Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcPurchasePrice || ''} onChange={e=>updateData('calcPurchasePrice',e.target.value)} placeholder="0.00" disabled={calculationRate === 0}/></label>
-              <div className="calculation-line"><span>Agent Fee (3.24% of selling price)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
+              <div className="calculation-line"><span>Agent Fee ({Number.isFinite(calculationAgentFeeRate) ? calculationAgentFeeRate : 0}% of selected price)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
               <div className="calculation-line"><span>Legal Fee + Stamp Duty</span><strong>{formatRM(calculationLegalAndStampDuty)}</strong></div>
               <div className="calculation-line"><span>Estimated Gain</span><strong>{formatRM(calculationGain)}</strong></div>
               <div className="calculation-line calculation-result"><span>Estimated RPGT Cost</span><strong>{calculationRate === null ? 'Complete Purchase Date & Vendor Category' : formatRM(calculationRpgt)}</strong></div>
@@ -317,7 +329,15 @@ TOTAL = *${money(String(handoverTotal))}*
             <div className="calculation-fields">
               <div className="calculation-line"><span>SPA Selling Price</span><strong>{formatRM(calculationSellingPrice)}</strong></div>
               <div className="calculation-line"><span>Outstanding Loan (from Property Details)</span><strong>{formatRM(calculationLoan)}</strong></div>
-              <div className="calculation-line"><span>Agent Fee (3.24%)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
+              <div className="calculation-line"><span>Agent Fee Basis</span><strong>{agentFeePriceSource === 'lastPrice' ? 'Last Price' : 'Asking Price'} · {formatRM(calculationAgentFeeBase)}</strong></div>
+              <div className="calculation-fields">
+                <div className="inspection-field"><span className="inspection-label">Calculate Agent Fee From</span><div className="choice-list">
+                  <label className="choice"><input type="radio" name="agentFeePriceSource" checked={agentFeePriceSource === 'askingPrice'} onChange={() => updateData('agentFeePriceSource', 'askingPrice')} /><span>Asking Price</span></label>
+                  <label className="choice"><input type="radio" name="agentFeePriceSource" checked={agentFeePriceSource === 'lastPrice'} onChange={() => updateData('agentFeePriceSource', 'lastPrice')} /><span>Last Price</span></label>
+                </div></div>
+                <label className="inspection-field"><span className="inspection-label">Owner Agreed Agent Fee (%)</span><input className="field-input" type="number" min="0" max="100" step="0.01" value={data.agentFeeRate ?? '3.24'} onChange={e=>updateData('agentFeeRate',e.target.value)} placeholder="3.24" /></label>
+              </div>
+              <div className="calculation-line"><span>Agent Fee ({Number.isFinite(calculationAgentFeeRate) ? calculationAgentFeeRate : 0}%)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
               <label className="inspection-field"><span className="inspection-label">Legal Fee + Stamp Duty (RM)</span><input className="field-input" type="number" min="0" value={data.calcLegalAndStampDuty ?? (data.calcLegalFee || data.calcStampDuty ? String(Number(data.calcLegalFee || 0) + Number(data.calcStampDuty || 0)) : '')} onChange={e=>updateData('calcLegalAndStampDuty',e.target.value)} placeholder="Enter combined amount"/></label>
               <div className={'calculation-line '+(calculationRate === 0 ? 'calculation-excluded' : '')}><span>RPGT Cost {calculationRate === 0 ? '(Not applicable)' : ''}</span><strong>{calculationRate === null ? 'Pending estimate' : formatRM(calculationRpgt)}</strong></div>
               <div className="calculation-line calculation-result"><span>{calculationRate === null ? "Nett Profit (RPGT pending)" : "Nett Profit"}</span><strong>{formatRM(calculationNettProfit)}</strong></div>
