@@ -27,6 +27,7 @@ const sections = [
     { id: 'orientation', label: 'Orientation', type: 'compass' }
   ]},
   { title: 'Legal & Ownership', fields: [
+    { id: 'vendorCategory', label: 'Vendor Category', type: 'choice', options: ['Malaysian Citizen / PR Individual','Malaysian Company','Non-Citizen / Non-PR Individual / Foreign Company'] },
     { id: 'tenure', label: 'Tenure', type: 'choice', options: ['Freehold','LeaseHold'] }, { id: 'leaseEnd', label: 'Leasehold End', placeholder: 'Year / date' },
     { id: 'title', label: 'Title', type: 'choice', options: ['Individual','Strata','Master (D.O.A)'] },
     { id: 'lot', label: 'Lot', type: 'choice', options: ['Bumi','Non Bumi','Malay Reserved'] }, { id: 'titleReady', label: 'Title Ready?', type: 'choice', options: ['No','Yes'] },
@@ -35,13 +36,12 @@ const sections = [
     { id: 'underRefinance', label: 'Under Refinance?', type: 'choice', options: ['No','Yes'] },
     { id: 'redemption', label: 'Redemption Statement?', type: 'choice', options: ['No','Yes'] },
     { id: 'discharge', label: 'Discharge of Charge?', type: 'choice', options: ['No','Yes'] },
-    { id: 'rpgtBorneBy', label: 'RPGT borne by', type: 'choice', options: ['No','Vendor','Buyer'] }, { id: 'rpgtPercent', label: 'RPGT %', placeholder: '%', type: 'number' },
     { id: 'caveat', label: 'Caveat?', type: 'choice', options: ['No','Private','Registrar'] }, { id: 'bank', label: 'Bank', placeholder: 'Bank name' },
     { id: 'tenancyStatus', label: 'Tenancy Status?', type: 'choice', options: ['Vacant','Rented','Own Stay'] }, { id: 'ownLawyer', label: 'Own Lawyer?', type: 'choice', options: ['No','Yes'] }
   ]},
   { title: 'Property Details & Valuation', fields: [
     { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
-    { id: 'purchaseYear', label: 'Purchase Year', type: 'number', placeholder: 'YYYY' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
     { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
     { id: 'maintenanceFee', label: 'Maintenance Fee (RM / Month)', type: 'number', placeholder: '0.00' }, { id: 'sinkingFund', label: 'Sinking Fund Fee (RM / Month)', type: 'number', placeholder: '0.00' },
     { id: 'outstandingLoan', label: 'Outstanding Loan (RM)', type: 'number', placeholder: '0.00' }, { id: 'nettNeeded', label: 'Nett Needed', type: 'choice', options: ['Max','RM'] },
@@ -72,16 +72,33 @@ const sections = [
     { id: 'keyHandOver', label: 'Viewing Key Hand Over', type: 'choice', options: ['No','Collect','Entrusted'] },
     { id: 'sellingOther', label: 'Other Arrangement Notes', type: 'textarea', placeholder: 'Additional arrangement details' }
   ]},
-  { title: 'Calculation', fields: [
-    { id: 'calcSpaA', label: 'SPA Price · Column A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcSpaB', label: 'SPA Price · Column B (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'calcLoanA', label: 'Outstanding Loan · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcLoanB', label: 'Outstanding Loan · B (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'calcAgentA', label: 'Agent Fee (3.24%) · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcAgentB', label: 'Agent Fee (3.24%) · B (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'calcLegalA', label: 'Legal Fee · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcLegalB', label: 'Legal Fee · B (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'calcRpgtA', label: 'RPGT · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcRpgtB', label: 'RPGT · B (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'calcTotalA', label: 'TOTAL · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcTotalB', label: 'TOTAL · B (RM)', type: 'number', placeholder: '0.00' }
-  ]}
+  { title: 'Calculation', fields: [] }
 ] as const
 
+function estimateRpgtRate(category: string, purchaseDate: string, disposalDate: string): number | null {
+  if (!category || !purchaseDate || !disposalDate) return null
+  const acquired = new Date(purchaseDate + 'T00:00:00')
+  const disposed = new Date(disposalDate + 'T00:00:00')
+  if (Number.isNaN(acquired.getTime()) || Number.isNaN(disposed.getTime()) || disposed < acquired) return null
+  let completedYears = disposed.getFullYear() - acquired.getFullYear()
+  const anniversary = new Date(acquired)
+  anniversary.setFullYear(acquired.getFullYear() + completedYears)
+  if (disposed < anniversary) completedYears -= 1
+  if (category === 'Non-Citizen / Non-PR Individual / Foreign Company') return completedYears >= 5 ? 10 : 30
+  if (category === 'Malaysian Company') {
+    if (completedYears < 3) return 30
+    if (completedYears < 4) return 20
+    if (completedYears < 5) return 15
+    return 10
+  }
+  if (completedYears < 3) return 30
+  if (completedYears < 4) return 20
+  if (completedYears < 5) return 15
+  return 0
+}
+function formatRM(value: number) {
+  return 'RM ' + Math.max(0, value).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 function readProfile(): Profile {
   try { const saved = localStorage.getItem(PROFILE_KEY); return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile } catch { return emptyProfile }
 }
@@ -144,6 +161,17 @@ export default function App() {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); setPage('dashboard') } catch { /* keep form open */ }
   }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
+  const calculationDisposalDate = String(data.inspectionDate || new Date().toISOString().slice(0, 10))
+  const calculationRate = estimateRpgtRate(String(data.vendorCategory || ''), String(data.purchaseDate || ''), calculationDisposalDate)
+  const calculationSellingPrice = Number(data.calcSellingPrice || 0)
+  const calculationPurchasePrice = Number(data.calcPurchasePrice || 0)
+  const calculationAgentFee = calculationSellingPrice * 0.0324
+  const calculationLegalFee = Number(data.calcLegalFee || 0)
+  const calculationStampDuty = Number(data.calcStampDuty || 0)
+  const calculationGain = calculationSellingPrice - calculationPurchasePrice - calculationAgentFee - calculationLegalFee - calculationStampDuty
+  const calculationRpgt = calculationRate && calculationRate > 0 ? Math.max(0, calculationGain) * calculationRate / 100 : 0
+  const calculationLoan = Number(data.outstandingLoan || 0)
+  const calculationNettProfit = calculationSellingPrice - calculationLoan - calculationAgentFee - calculationLegalFee - calculationStampDuty - calculationRpgt
   const rentalTotal = ['security','advance','utilities','agreement'].reduce((sum,key) => sum + Number(rental[key as keyof RentalData] || 0), 0)
   const rentalTemplate = `RENTAL PAYMENT DETAILS\n\nMonthly Rental: ${money(rental.rent)}\nTenancy Period: ${rental.years} ${Number(rental.years) === 1 ? 'year' : 'years'}\n\nDEPOSIT BREAKDOWN\n1. Security Deposit: ${money(rental.security)}\n2. Advance Rental: ${money(rental.advance)}\n3. Utilities Deposit: ${money(rental.utilities)}\n4. Tenancy Agreement: ${money(rental.agreement)}\n\nTotal Initial Payment: ${money(String(rentalTotal))}`
   const rentalComplete = rental.rent.trim() !== '' && Number(rental.rent) > 0 && rental.years.trim() !== '' && Number(rental.years) >= 1 && Number.isInteger(Number(rental.years)) && ['security','advance','utilities','agreement'].every(key => rental[key as keyof RentalData].trim() !== '' && Number(rental[key as keyof RentalData]) >= 0)
@@ -190,7 +218,33 @@ export default function App() {
     </section> : page === 'inspection' ? <section className="workspace-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
       <form onSubmit={e=>{e.preventDefault();setPage('signature')}} className="inspection-form">
-        {sections.map((section,index)=><section className="inspection-section" key={section.title}><div className="section-heading"><span className="section-index">{String(index+1).padStart(2,'0')}</span><h2>{section.title}</h2></div><div className="inspection-fields">{section.fields.map(field=><div className={'inspection-field '+('type' in field && field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={field} value={data[field.id] ?? ('type' in field && field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>)}</div></section>)}
+        {sections.map((section,index)=><section className="inspection-section" key={section.title}><div className="section-heading"><span className="section-index">{String(index+1).padStart(2,'0')}</span><h2>{section.title}</h2></div>{section.title === 'Calculation' ? <div className="calculation-layout">
+          <div className={'calculation-subsection '+(calculationRate === 0 ? 'calculation-disabled' : '')}>
+            <div className="calculation-subheading"><h3>Subsection A · RPGT Calculator</h3><span>{calculationRate === 0 ? 'Not applicable' : calculationRate === null ? 'Estimate pending details' : 'Estimated rate: '+calculationRate+'%'}</span></div>
+            <div className="calculation-fields">
+              <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00"/></label>
+              <label className="inspection-field"><span className="inspection-label">SPA Purchase Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcPurchasePrice || ''} onChange={e=>updateData('calcPurchasePrice',e.target.value)} placeholder="0.00"/></label>
+              <div className="calculation-line"><span>Agent Fee (3.24% of selling price)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
+              <div className="calculation-line"><span>Legal Fee + Stamp Duty</span><strong>{formatRM(calculationLegalFee + calculationStampDuty)}</strong></div>
+              <div className="calculation-line"><span>Estimated Gain</span><strong>{formatRM(calculationGain)}</strong></div>
+              <div className="calculation-line calculation-result"><span>Estimated RPGT Cost</span><strong>{calculationRate === null ? 'Complete Purchase Date & Vendor Category' : formatRM(calculationRpgt)}</strong></div>
+            </div>
+            {calculationRate === null && <p className="calculation-note">Enter Purchase Date and Vendor Category in the earlier sections. The current Inspection Date is used as the provisional disposal date.</p>}
+            {calculationRate === 0 && <p className="calculation-note">Based on the selected category and estimated holding period, no RPGT is estimated. The RPGT calculation is disabled; Nett Profit remains available below.</p>}
+          </div>
+          <div className="calculation-subsection">
+            <div className="calculation-subheading"><h3>Subsection B · Nett Profit</h3><span>Always active</span></div>
+            <div className="calculation-fields">
+              <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00"/></label>
+              <div className="calculation-line"><span>Outstanding Loan (from Property Details)</span><strong>{formatRM(calculationLoan)}</strong></div>
+              <div className="calculation-line"><span>Agent Fee (3.24%)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
+              <label className="inspection-field"><span className="inspection-label">Legal Fee (RM)</span><input className="field-input" type="number" min="0" value={data.calcLegalFee || ''} onChange={e=>updateData('calcLegalFee',e.target.value)} placeholder="0.00"/></label>
+              <label className="inspection-field"><span className="inspection-label">Stamp Duty (RM)</span><input className="field-input" type="number" min="0" value={data.calcStampDuty || ''} onChange={e=>updateData('calcStampDuty',e.target.value)} placeholder="0.00"/></label>
+              <div className={'calculation-line '+(calculationRate === 0 ? 'calculation-excluded' : '')}><span>RPGT Cost {calculationRate === 0 ? '(Not applicable)' : ''}</span><strong>{calculationRate === null ? 'Pending estimate' : formatRM(calculationRpgt)}</strong></div>
+              <div className="calculation-line calculation-result"><span>Nett Profit</span><strong>{formatRM(calculationNettProfit)}</strong></div>
+            </div>
+          </div>
+        </div> : <div className="inspection-fields">{section.fields.map(field=><div className={'inspection-field '+('type' in field && field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={field} value={data[field.id] ?? ('type' in field && field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>)}</div>}</section>)}
         <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={()=>setPage('dashboard')}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
