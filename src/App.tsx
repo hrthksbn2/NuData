@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { registerSW } from 'virtual:pwa-register'
+import { getListingCover, saveListingCover } from './gallery'
 
 type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string }
 type InspectionData = Record<string, string | string[]>
-type Listing = { id: string; savedAt: string; data: InspectionData; signature: string; telegramLink?: string }
+type Listing = { id: string; savedAt: string; data: InspectionData; signature: string; externalImageLink?: string; telegramLink?: string }
 const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '' }
 const PROFILE_KEY = 'nudata.profile.v1'
 const LISTINGS_KEY = 'nudata.listings.v1'
@@ -202,13 +203,48 @@ export default function App() {
   const [signature, setSignature] = useState('')
   const [listings, setListings] = useState<Listing[]>(readListings)
   const [activeListing, setActiveListing] = useState<Listing | null>(null)
-  const [telegramLink, setTelegramLink] = useState('')
+  const [externalImageLink, setExternalImageLink] = useState('')
+  const [newCoverFile, setNewCoverFile] = useState<File | null>(null)
+  const [newCoverPreview, setNewCoverPreview] = useState('')
+  const [coverUploadFile, setCoverUploadFile] = useState<File | null>(null)
+  const [coverUploadPreview, setCoverUploadPreview] = useState('')
+  const [listingCoverUrl, setListingCoverUrl] = useState('')
+  const [coverStatus, setCoverStatus] = useState('')
   const [rental, setRental] = useState<RentalData>(emptyRental)
   const [copyStatus, setCopyStatus] = useState('')
   const [showInspectionExit, setShowInspectionExit] = useState(false)
   useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
 
-  useEffect(() => { setTelegramLink(activeListing?.telegramLink || '') }, [activeListing?.id])
+  useEffect(() => { setExternalImageLink(activeListing?.externalImageLink || activeListing?.telegramLink || '') }, [activeListing?.id])
+  useEffect(() => {
+    if (!newCoverFile) { setNewCoverPreview(''); return }
+    const url = URL.createObjectURL(newCoverFile)
+    setNewCoverPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [newCoverFile])
+  useEffect(() => {
+    if (!coverUploadFile) { setCoverUploadPreview(''); return }
+    const url = URL.createObjectURL(coverUploadFile)
+    setCoverUploadPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [coverUploadFile])
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl = ''
+    setListingCoverUrl('')
+    if (!activeListing) return () => { cancelled = true }
+    getListingCover(activeListing.id).then(cover => {
+      if (cancelled || !cover) return
+      objectUrl = URL.createObjectURL(cover.thumbnail)
+      setListingCoverUrl(objectUrl)
+    }).catch(error => {
+      if (!cancelled) setCoverStatus(error instanceof Error ? error.message : 'Unable to load the listing image.')
+    })
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [activeListing?.id])
   const hasInspectionData = Object.values(data).some(value => Array.isArray(value) ? value.length > 0 : String(value).trim() !== '')
   function requestInspectionExit() { if (hasInspectionData) setShowInspectionExit(true); else setPage('dashboard') }
   function saveInspectionDraftAndExit() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); setShowInspectionExit(false); setPage('dashboard') } catch { /* keep the form open if storage is unavailable */ } }
@@ -266,35 +302,60 @@ TOTAL = *${money(String(handoverTotal))}*
 # A + B + C + D = *${money(String(rentalTotal))}*`
   const rentalComplete = rental.rent.trim() !== '' && Number(rental.rent) > 0 && rental.years.trim() !== '' && Number(rental.years) >= 1 && Number.isInteger(Number(rental.years)) && ['security','advance','utilities','agreement'].every(key => rental[key as keyof RentalData].trim() !== '' && Number(rental[key as keyof RentalData]) >= 0)
   async function copyRentalTemplate() { try { await navigator.clipboard.writeText(rentalTemplate); setCopyStatus('Copied!') } catch { setCopyStatus('Copy unavailable on this browser.') } }
-  function saveTelegramLink() {
+  function saveExternalImageLink() {
     if (!activeListing) return
-    const value = telegramLink.trim()
+    const value = externalImageLink.trim()
     if (value) {
       try {
         const url = new URL(value)
-        if (url.protocol !== 'https:' || !['t.me', 'www.t.me', 'telegram.me', 'www.telegram.me'].includes(url.hostname)) {
-          window.alert('Please enter a valid HTTPS Telegram link (t.me or telegram.me).')
-          return
-        }
+        if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Invalid protocol')
       } catch {
-        window.alert('Please enter a valid Telegram link, for example https://t.me/youralbum.')
+        window.alert('Please enter a valid link beginning with https:// or http://.')
         return
       }
     }
-    const updated = { ...activeListing, telegramLink: value }
+    const updated = { ...activeListing, externalImageLink: value }
     const next = listings.map(item => item.id === activeListing.id ? updated : item)
     try {
       localStorage.setItem(LISTINGS_KEY, JSON.stringify(next))
       setListings(next)
       setActiveListing(updated)
     } catch {
-      window.alert('Unable to save the Telegram link on this device.')
+      window.alert('Unable to save the link on this device.')
     }
   }
-  function saveListing() {
-    const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature, telegramLink: '' }
-    const next = [record, ...listings]
-    try { localStorage.setItem(LISTINGS_KEY, JSON.stringify(next)); localStorage.removeItem(DRAFT_KEY); setListings(next); setData({}); setSignature(''); setActiveListing(record); setPage('listing') } catch { /* keep data in the current screen if storage is unavailable */ }
+  async function saveExistingListingCover() {
+    if (!activeListing || !coverUploadFile) return
+    setCoverStatus('Saving image…')
+    try {
+      await saveListingCover(activeListing.id, coverUploadFile)
+      setCoverUploadFile(null)
+      const cover = await getListingCover(activeListing.id)
+      if (cover) {
+        setListingCoverUrl(current => { if (current) URL.revokeObjectURL(current); return URL.createObjectURL(cover.thumbnail) })
+      }
+      setCoverStatus('Listing image saved.')
+    } catch (error) {
+      setCoverStatus(error instanceof Error ? error.message : 'Unable to save the listing image.')
+    }
+  }
+  async function saveListing() {
+    if (!newCoverFile) { window.alert('Please add at least one property image before saving this Listing.'); return }
+    const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature, externalImageLink: '' }
+    try {
+      await saveListingCover(record.id, newCoverFile)
+      const next = [record, ...listings]
+      localStorage.setItem(LISTINGS_KEY, JSON.stringify(next))
+      localStorage.removeItem(DRAFT_KEY)
+      setListings(next)
+      setData({})
+      setSignature('')
+      setNewCoverFile(null)
+      setActiveListing(record)
+      setPage('listing')
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Unable to save this Listing. Your inspection is still here.')
+    }
   }
   return <main className="app-shell">
     <header className="topbar"><button className="brand" type="button" onClick={() => page === 'inspection' || page === 'signature' ? requestInspectionExit() : setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
@@ -376,7 +437,19 @@ TOTAL = *${money(String(handoverTotal))}*
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('inspection')}>← Back to Inspection</button><div className="eyebrow">OWNER VALIDATION</div><h1>Signature</h1><p>Owner signature is optional. You can save this listing without a signature.</p></div>
-      <div className="signature-card"><div className="signature-title">Agreed by Vendor</div><p>Digital signature for owner validation</p><SignaturePad onChange={setSignature}/><div className="signature-actions"><button className="edit-profile-button" type="button" onClick={()=>setPage('inspection')}>Back</button><button className="continue-button" type="button" onClick={saveListing}>Save Listing <span>✓</span></button></div></div>
+      <div className="signature-card">
+        <div className="listing-cover-upload">
+          <div className="signature-title">Property Image <span className="required">*</span></div>
+          <p>Add at least one image to represent this Listing. NuData keeps only a small preview thumbnail; your original photo is not stored.</p>
+          {newCoverPreview && <img className="listing-cover-preview" src={newCoverPreview} alt="Property image preview"/>}
+          <label className="cover-file-button"> {newCoverFile ? 'Change Property Image' : 'Choose Property Image'}
+            <input type="file" accept="image/*" onChange={event=>setNewCoverFile(event.target.files?.[0] || null)}/>
+          </label>
+          {newCoverFile && <span className="cover-file-name">{newCoverFile.name}</span>}
+        </div>
+        <div className="signature-title">Agreed by Vendor</div><p>Digital signature for owner validation</p><SignaturePad onChange={setSignature}/>
+        <div className="signature-actions"><button className="edit-profile-button" type="button" onClick={()=>setPage('inspection')}>Back</button><button className="continue-button" type="button" onClick={saveListing} disabled={!newCoverFile}>Save Listing <span>✓</span></button></div>
+      </div>
     </section> : <section className="workspace-page listing-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">YOUR RECORDS</div><h1>Listing</h1><p>{listings.length} saved {listings.length===1?'listing':'listings'}.</p></div>
       {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
@@ -385,13 +458,23 @@ TOTAL = *${money(String(handoverTotal))}*
         <div className="section-heading"><h2>Listing Details</h2><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div>
         <div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>
         {activeListing.signature&&<div className="detail-signature"><span>Vendor Signature</span><img src={activeListing.signature} alt="Vendor digital signature"/></div>}
-        <section className="telegram-link-section" aria-label="Telegram property photos">
-          <div className="section-heading"><div><h2>Telegram Link</h2><p className="telegram-link-hint">Paste the Telegram album or folder link for this property. Photos stay in Telegram, not on this device.</p></div></div>
-          <label className="telegram-link-label" htmlFor="listing-telegram-link">Property photos link</label>
-          <input id="listing-telegram-link" className="field-input telegram-link-input" type="url" inputMode="url" autoComplete="url" placeholder="https://t.me/youralbum" value={telegramLink} onChange={event=>setTelegramLink(event.target.value)}/>
-          <div className="telegram-link-actions">
-            <button type="button" className="continue-button" onClick={saveTelegramLink}>Save Link <span>✓</span></button>
-            {activeListing.telegramLink && <a className="edit-profile-button telegram-open-link" href={activeListing.telegramLink} target="_blank" rel="noopener noreferrer">Open Telegram <span>↗</span></a>}
+        <section className="listing-cover-section" aria-label="Property image">
+          <div className="section-heading"><div><h2>Property Image</h2><p className="listing-cover-hint">A small preview is stored in NuData. The original image remains in your chosen storage.</p></div></div>
+          {listingCoverUrl && <img className="listing-cover-preview listing-cover-saved" src={listingCoverUrl} alt="Property cover"/>}
+          {coverUploadPreview && <img className="listing-cover-preview" src={coverUploadPreview} alt="New property image preview"/>}
+          <label className="cover-file-button">{coverUploadFile ? 'Change Property Image' : listingCoverUrl ? 'Replace Property Image' : 'Add Property Image'}
+            <input type="file" accept="image/*" onChange={event=>{setCoverUploadFile(event.target.files?.[0] || null);setCoverStatus('')}}/>
+          </label>
+          {coverUploadFile && <button type="button" className="continue-button" onClick={saveExistingListingCover}>Save Image</button>}
+          {coverStatus && <p className="cover-status" role="status">{coverStatus}</p>}
+        </section>
+        <section className="external-link-section" aria-label="External image storage link">
+          <div className="section-heading"><div><h2>External Image Link</h2><p className="external-link-hint">Paste a Telegram, Google Drive or other storage link. Tap Open Link to go straight to it.</p></div></div>
+          <label className="external-link-label" htmlFor="listing-external-image-link">Image storage link</label>
+          <input id="listing-external-image-link" className="field-input external-link-input" type="url" inputMode="url" autoComplete="url" placeholder="Paste your image folder link here" value={externalImageLink} onChange={event=>setExternalImageLink(event.target.value)}/>
+          <div className="external-link-actions">
+            <button type="button" className="continue-button" onClick={saveExternalImageLink}>Save Link <span>✓</span></button>
+            {(activeListing.externalImageLink || activeListing.telegramLink) && <a className="edit-profile-button external-open-link" href={activeListing.externalImageLink || activeListing.telegramLink} target="_blank" rel="noopener noreferrer">Open Link <span>↗</span></a>}
           </div>
         </section>
       </div>}
