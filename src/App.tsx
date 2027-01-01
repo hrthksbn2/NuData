@@ -498,7 +498,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="gallery-image-meta"><span title={image.name}>{image.name}</span><small>{(image.size/1024/1024).toFixed(1)} MB</small></div>
               <button type="button" className="gallery-remove" disabled={galleryBusy} onClick={()=>removeGalleryImage(image.id)}>Remove</button>
             </article>)}</div>
-            <div className="gallery-actions"><button type="button" className="continue-button" disabled={!selectedImageIds.length} onClick={shareSelectedImages}>Share Selected <span>↗</span></button><button type="button" className="edit-profile-button" disabled={!selectedImageIds.length} onClick={downloadSelectedImages}>Download Selected</button></div>
+            <div className="gallery-actions"><button type="button" className="continue-button" disabled={!selectedImageIds.length} onClick={shareSelectedImages}>Share / Save Selected <span>↗</span></button><button type="button" className="edit-profile-button" disabled={!selectedImageIds.length} onClick={downloadSelectedImages}>Download Selected</button></div>
             <p className="gallery-footnote">Share opens the iPhone share sheet when multi-image sharing is supported. Otherwise, download the originals and attach them manually in WhatsApp.</p>
           </>}
         </section>
