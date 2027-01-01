@@ -1,155 +1,177 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 
-type Profile = {
-  name: string
-  renNumber: string
-  agency: string
-  contact: string
-  otherContact: string
-}
-
+type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string }
+type InspectionData = Record<string, string | string[]>
+type Listing = { id: string; savedAt: string; data: InspectionData; signature: string }
 const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '' }
 const PROFILE_KEY = 'nudata.profile.v1'
-const tools = ['Listing', 'Inspection Sheet', 'Calculator', 'Marketing', 'TBC (To Be Continued)']
+const LISTINGS_KEY = 'nudata.listings.v1'
+const DRAFT_KEY = 'nudata.inspection.draft.v1'
+const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'TBC (To Be Continued)']
+const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+const sections = [
+  { title: 'Inspection Information', fields: [
+    { id: 'inspectionDate', label: 'Date', type: 'date' }, { id: 'caseNo', label: 'Case No', placeholder: 'Enter case number' },
+    { id: 'vendorName', label: "Vendor’s Name", placeholder: 'Enter vendor name' }, { id: 'personalContact', label: 'Contact (Personal)', placeholder: '+60', type: 'tel' },
+    { id: 'companyContact', label: 'Contact (Company)', placeholder: '+60', type: 'tel' }, { id: 'ic', label: 'Identification Card (IC)', placeholder: 'Enter IC number' }
+  ]},
+  { title: 'Property Identification', fields: [
+    { id: 'address', label: 'Property Address', placeholder: 'Full property address', type: 'textarea' },
+    { id: 'latitude', label: 'Latitude (DD)', placeholder: 'e.g. 3.1390', type: 'number' }, { id: 'longitude', label: 'Longitude (DD)', placeholder: 'e.g. 101.6869', type: 'number' },
+    { id: 'position', label: 'Position', type: 'choice', options: ['Corner', 'Intermediate', 'End'] },
+    { id: 'propertyType', label: 'Property Type', type: 'choice', options: ['Apartment','Condominium','Serviced Apartment','Flat','Townhouse','Terrace House','Semi-Detached House','Bungalow','Cluster House','Link House','Villa','Mansion','Commercial Lot','Shoplot','Office','Factory','Warehouse','Residential Land','Industrial Land','Agricultural Land','Development Land'] },
+    { id: 'orientation', label: 'Orientation', type: 'compass' }
+  ]},
+  { title: 'Legal & Ownership', fields: [
+    { id: 'tenure', label: 'Tenure', type: 'choice', options: ['Freehold','LeaseHold'] }, { id: 'leaseEnd', label: 'Leasehold End', placeholder: 'Year / date' },
+    { id: 'title', label: 'Title', type: 'choice', options: ['Individual','Strata','Master (D.O.A)'] },
+    { id: 'lot', label: 'Lot', type: 'choice', options: ['Bumi','Non Bumi','Malay Reserved'] }, { id: 'titleReady', label: 'Title Ready?', type: 'choice', options: ['No','Yes'] },
+    { id: 'furnishing', label: 'Furnishing', type: 'choice', options: ['Basic','Partial','Fully'] },
+    { id: 'underFinancing', label: 'Under Financing?', type: 'choice', options: ['Encumbered','Unencumbered'] },
+    { id: 'underRefinance', label: 'Under Refinance?', type: 'choice', options: ['No','Yes'] },
+    { id: 'redemption', label: 'Redemption Statement?', type: 'choice', options: ['No','Yes'] },
+    { id: 'discharge', label: 'Discharge of Charge?', type: 'choice', options: ['No','Yes'] },
+    { id: 'rpgtBorneBy', label: 'RPGT borne by', type: 'choice', options: ['No','Vendor','Buyer'] }, { id: 'rpgtPercent', label: 'RPGT %', placeholder: '%', type: 'number' },
+    { id: 'caveat', label: 'Caveat?', type: 'choice', options: ['No','Private','Registrar'] }, { id: 'bank', label: 'Bank', placeholder: 'Bank name' },
+    { id: 'tenancyStatus', label: 'Tenancy Status?', type: 'choice', options: ['Vacant','Rented','Own Stay'] }, { id: 'ownLawyer', label: 'Own Lawyer?', type: 'choice', options: ['No','Yes'] }
+  ]},
+  { title: 'Property Details & Valuation', fields: [
+    { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
+    { id: 'purchaseYear', label: 'Purchase Year', type: 'number', placeholder: 'YYYY' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'maintenanceFee', label: 'Maintenance Fee (RM / Month)', type: 'number', placeholder: '0.00' }, { id: 'sinkingFund', label: 'Sinking Fund Fee (RM / Month)', type: 'number', placeholder: '0.00' },
+    { id: 'outstandingLoan', label: 'Outstanding Loan (RM)', type: 'number', placeholder: '0.00' }, { id: 'nettNeeded', label: 'Nett Needed', type: 'choice', options: ['Max','RM'] },
+    { id: 'nettNeededAmount', label: 'Nett Needed Amount (RM)', type: 'number', placeholder: '0.00' }
+  ]},
+  { title: 'Financing, Legal & Arrears', fields: [
+    { id: 'utilitiesArrears', label: 'Utilities Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'utilitiesAmount', label: 'Utilities Arrears (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'assessmentArrears', label: 'Assessment Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'assessmentAmount', label: 'Assessment Arrears (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'quitRentArrears', label: 'Quit Rent Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'quitRentAmount', label: 'Quit Rent Arrears (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'maintenanceArrears', label: 'Maintenance Fee Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'maintenanceArrearsAmount', label: 'Maintenance Fee Arrears (RM)', type: 'number', placeholder: '0.00' }
+  ]},
+  { title: 'Condition & Renovation', fields: [
+    { id: 'renovation', label: 'Renovation', type: 'choice', options: ['No','Extension','Major Work','Legal Document (CF)'] },
+    { id: 'renovationType', label: 'Type of Renovation', type: 'multi', options: ['Structure','Electrical','Plumbing','Waterproofing','Floor / Wall / Ceiling','Doors / Windows','Kitchen','Fixtures','New Paint'] },
+    { id: 'renovationNotes', label: 'Other Renovation Notes', type: 'textarea', placeholder: 'Additional renovation details' },
+    { id: 'defects', label: 'Defects', type: 'multi', options: ['Structural Defects','Roof Leakage / Waterproofing','Major Plumbing / Concealed Leakage','Electrical Defects','Termite Infestation','Serious Mould / Dampness','Sewerage / Drainage Defects'] },
+    { id: 'defectNotes', label: 'Other Defect Notes', type: 'textarea', placeholder: 'Additional defect details' }
+  ]},
+  { title: 'Selling Points', fields: [
+    { id: 'sellingPoints', label: 'Selling Points', type: 'multi', options: ['Rental Demand','Low Maintenance Fee','Gated & Guarded','Active Community','Near Highway Access','Near Public Transport','Extra Land','Facing Open','Corner Lot','Fully Furnished','New Development Township','Matured Township'] },
+    { id: 'otherSellingPoints', label: 'Other Selling Points', type: 'textarea', placeholder: 'Other advantages' }
+  ]},
+  { title: 'Selling Arrangement', fields: [
+    { id: 'sellingTimeline', label: 'Selling Timeline', type: 'choice', options: ['ASAP','Due'] }, { id: 'sellingDue', label: 'Due Date', type: 'date' },
+    { id: 'lowBooking', label: 'Low Booking?', type: 'choice', options: ['3.24%','1%','Lowest'] }, { id: 'lowestBooking', label: 'Lowest Booking (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'exclusiveAgent', label: 'Exclusive Agent', type: 'choice', options: ['No','Yes'] },
+    { id: 'viewingTime', label: 'Viewing Time', type: 'multi', options: ['Anytime','Non Office Hour','Weekend Only'] },
+    { id: 'keyHandOver', label: 'Viewing Key Hand Over', type: 'choice', options: ['No','Collect','Entrusted'] },
+    { id: 'sellingOther', label: 'Other Arrangement Notes', type: 'textarea', placeholder: 'Additional arrangement details' }
+  ]},
+  { title: 'Calculation', fields: [
+    { id: 'calcSpaA', label: 'SPA Price · Column A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcSpaB', label: 'SPA Price · Column B (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'calcLoanA', label: 'Outstanding Loan · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcLoanB', label: 'Outstanding Loan · B (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'calcAgentA', label: 'Agent Fee (3.24%) · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcAgentB', label: 'Agent Fee (3.24%) · B (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'calcLegalA', label: 'Legal Fee · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcLegalB', label: 'Legal Fee · B (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'calcRpgtA', label: 'RPGT · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcRpgtB', label: 'RPGT · B (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'calcTotalA', label: 'TOTAL · A (RM)', type: 'number', placeholder: '0.00' }, { id: 'calcTotalB', label: 'TOTAL · B (RM)', type: 'number', placeholder: '0.00' }
+  ]}
+] as const
 
 function readProfile(): Profile {
-  try {
-    const saved = localStorage.getItem(PROFILE_KEY)
-    return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile
-  } catch {
-    return emptyProfile
+  try { const saved = localStorage.getItem(PROFILE_KEY); return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile } catch { return emptyProfile }
+}
+function readListings(): Listing[] {
+  try { return JSON.parse(localStorage.getItem(LISTINGS_KEY) || '[]') as Listing[] } catch { return [] }
+}
+function readDraft(): InspectionData {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') as InspectionData } catch { return {} }
+}
+function Field({ field, value, onChange }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void }) {
+  if (field.type === 'choice') return <div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="radio" name={field.id} checked={value === option} onChange={() => onChange(option)} /><span>{option}</span></label>)}</div>
+  if (field.type === 'multi') return <div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && value.includes(option)} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value : []), option] : (Array.isArray(value) ? value : []).filter(x => x !== option))} /><span>{option}</span></label>)}</div>
+  if (field.type === 'compass') return <div className="compass-field"><div className="compass"><span className="compass-n">N</span><span className="compass-e">E</span><span className="compass-s">S</span><span className="compass-w">W</span><div className="compass-needle" /></div><div className="direction-options">{directions.map(d => <label className="choice" key={d}><input type="radio" name="orientation" checked={value === d} onChange={() => onChange(d)} /><span>{d}</span></label>)}</div><input className="field-input degree-input" value={typeof value === 'string' && !directions.includes(value) ? value : ''} onChange={e => onChange(e.target.value)} placeholder="Other direction (°)" /></div>
+  if (field.type === 'textarea') return <textarea className="field-input field-textarea" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
+  return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
+}
+
+function SignaturePad({ onChange }: { onChange: (data: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const drawing = useRef(false)
+  function point(e: PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    return { x: (e.clientX - rect.left) * canvas.width / rect.width, y: (e.clientY - rect.top) * canvas.height / rect.height }
   }
+  function start(e: PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current; const p = point(e); if (!canvas || !p) return
+    drawing.current = true; canvas.setPointerCapture(e.pointerId)
+    const ctx = canvas.getContext('2d'); if (ctx) { ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#172033' }
+  }
+  function move(e: PointerEvent<HTMLCanvasElement>) {
+    if (!drawing.current) return
+    const p = point(e); const ctx = canvasRef.current?.getContext('2d'); if (p && ctx) { ctx.lineTo(p.x,p.y); ctx.stroke() }
+  }
+  function end() { drawing.current = false; const canvas = canvasRef.current; if (canvas) onChange(canvas.toDataURL('image/png')) }
+  function clear() { const canvas = canvasRef.current; if (canvas) { canvas.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height); onChange('') } }
+  return <div className="signature-wrap"><canvas ref={canvasRef} width={900} height={260} className="signature-canvas" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} /><div className="signature-tools"><span>Owner signature (optional)</span><button type="button" onClick={clear}>Clear signature</button></div></div>
 }
 
 export default function App() {
   const [needRefresh, setNeedRefresh] = useState(false)
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
-  const [page, setPage] = useState<'profile' | 'dashboard'>(() => {
-    const saved = readProfile()
-    return saved.name.trim() && saved.renNumber.trim() && saved.agency.trim() && saved.contact.trim() ? 'dashboard' : 'profile'
+  const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing'>(() => {
+    const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() ? 'dashboard' : 'profile'
   })
-
-  useEffect(() => {
-    const updateSW = registerSW({
-      immediate: true,
-      onNeedRefresh() { setNeedRefresh(true) }
-    })
-    setUpdateServiceWorker(() => updateSW)
-  }, [])
-
-  const requiredComplete = useMemo(
-    () => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim()),
-    [profile]
-  )
-
-  function updateField(field: keyof Profile, value: string) {
-    setProfile(current => ({ ...current, [field]: value }))
-  }
-
+  const [data, setData] = useState<InspectionData>(readDraft)
+  const [signature, setSignature] = useState('')
+  const [listings, setListings] = useState<Listing[]>(readListings)
+  const [activeListing, setActiveListing] = useState<Listing | null>(null)
+  useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
+  useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)) } catch { /* keep current form usable */ } }, [data])
+  const requiredComplete = useMemo(() => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim()), [profile])
+  function updateField(field: keyof Profile, value: string) { setProfile(current => ({ ...current, [field]: value })) }
   function saveAndContinue(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!requiredComplete) return
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
-      setPage('dashboard')
-    } catch {
-      // Stay on the profile page if this device cannot save the details.
-    }
+    event.preventDefault(); if (!requiredComplete) return
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); setPage('dashboard') } catch { /* keep form open */ }
   }
-
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/NuData/" aria-label="NuData home">
-          <span className="brand-mark">N</span>
-          <span>NuData</span>
-        </a>
-        <span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span>
-      </header>
-
-      {page === 'profile' ? (
-        <section className="profile-page">
-          <div className="page-heading">
-            <div className="eyebrow">GETTING STARTED</div>
-            <h1>Personal Information</h1>
-            <p>Enter your details to set up your NuData workspace.</p>
-          </div>
-
-          <form className="profile-form" onSubmit={saveAndContinue}>
-            <div className="profile-grid" aria-label="Personal information fields">
-              <label className="profile-row" htmlFor="profile-name">
-                <span className="row-number">01</span>
-                <span className="field-name">Name <span className="required">*</span></span>
-                <input id="profile-name" autoComplete="name" value={profile.name} onChange={event => updateField('name', event.target.value)} placeholder="Your full name" required />
-              </label>
-              <label className="profile-row" htmlFor="profile-ren">
-                <span className="row-number">02</span>
-                <span className="field-name">REN Number <span className="required">*</span></span>
-                <input id="profile-ren" value={profile.renNumber} onChange={event => updateField('renNumber', event.target.value)} placeholder="Your REN number" required />
-              </label>
-              <label className="profile-row" htmlFor="profile-agency">
-                <span className="row-number">03</span>
-                <span className="field-name">Agency <span className="required">*</span></span>
-                <input id="profile-agency" autoComplete="organization" value={profile.agency} onChange={event => updateField('agency', event.target.value)} placeholder="Agency name" required />
-              </label>
-              <label className="profile-row" htmlFor="profile-contact">
-                <span className="row-number">04</span>
-                <span className="field-name">Contact <span className="required">*</span></span>
-                <input id="profile-contact" type="tel" autoComplete="tel" value={profile.contact} onChange={event => updateField('contact', event.target.value)} placeholder="+06" required />
-              </label>
-              <label className="profile-row" htmlFor="profile-other-contact">
-                <span className="row-number">05</span>
-                <span className="field-name">Other Contact</span>
-                <input id="profile-other-contact" type="tel" value={profile.otherContact} onChange={event => updateField('otherContact', event.target.value)} placeholder="+06 (optional)" />
-              </label>
-            </div>
-
-            <div className="form-bottom">
-              <span className="required-note"><span className="required">*</span> Required fields</span>
-              <button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span aria-hidden="true">→</span></button>
-            </div>
-          </form>
-        </section>
-      ) : (
-        <section className="dashboard-page">
-          <div className="dashboard-heading">
-            <div className="eyebrow">YOUR WORKSPACE</div>
-            <h1>Dashboard</h1>
-            <p>Welcome, {profile.name.split(' ')[0]}.</p>
-          </div>
-
-          <div className="dashboard-tools">
-            {tools.map((tool, index) => (
-              <div className="tool-card" key={tool}>
-                <span className="tool-number">{String(index + 1).padStart(2, '0')}</span>
-                <span className="tool-name">{tool}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="dashboard-account">
-            <div className="profile-summary">
-              <div><span className="summary-label">REN NUMBER</span><strong>{profile.renNumber}</strong></div>
-              <div><span className="summary-label">AGENCY</span><strong>{profile.agency}</strong></div>
-            </div>
-            <button className="edit-profile-button" type="button" onClick={() => setPage('profile')}>Edit personal information</button>
-          </div>
-        </section>
-      )}
-
-      <footer className="footer">
-        <span>NuData</span>
-        <span>Version 0.1.0</span>
-      </footer>
-
-      {needRefresh && (
-        <aside className="update-notice" role="status">
-          <span>A new NuData version is ready.</span>
-          <button onClick={() => updateServiceWorker?.()}>Update now</button>
-        </aside>
-      )}
-    </main>
-  )
+  function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
+  function saveListing() {
+    const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature }
+    const next = [record, ...listings]
+    try { localStorage.setItem(LISTINGS_KEY, JSON.stringify(next)); localStorage.removeItem(DRAFT_KEY); setListings(next); setData({}); setSignature(''); setActiveListing(record); setPage('listing') } catch { /* keep data in the current screen if storage is unavailable */ }
+  }
+  return <main className="app-shell">
+    <header className="topbar"><button className="brand" type="button" onClick={() => setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
+    {page === 'profile' ? <section className="profile-page">
+      <div className="page-heading"><div className="eyebrow">GETTING STARTED</div><h1>Personal Information</h1><p>Enter your details to set up your NuData workspace.</p></div>
+      <form className="profile-form" onSubmit={saveAndContinue}><div className="profile-grid" aria-label="Personal information fields">
+        {([{id:'name',label:'Name',placeholder:'Your full name',type:'text'},{id:'renNumber',label:'REN Number',placeholder:'Your REN number',type:'text'},{id:'agency',label:'Agency',placeholder:'Agency name',type:'text'},{id:'contact',label:'Contact',placeholder:'+06',type:'tel'},{id:'otherContact',label:'Other Contact',placeholder:'+06 (optional)',type:'tel'}] as const).map((f,i)=><label className="profile-row" htmlFor={'profile-'+f.id} key={f.id}><span className="row-number">{String(i+1).padStart(2,'0')}</span><span className="field-name">{f.label} {i<4 && <span className="required">*</span>}</span><input id={'profile-'+f.id} type={f.type} value={profile[f.id]} onChange={e=>updateField(f.id,e.target.value)} placeholder={f.placeholder} required={i<4}/></label>)}
+      </div><div className="form-bottom"><span className="required-note"><span className="required">*</span> Required fields</span><button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span>→</span></button></div></form>
+    </section> : page === 'dashboard' ? <section className="dashboard-page">
+      <div className="dashboard-heading"><div className="eyebrow">YOUR WORKSPACE</div><h1>Dashboard</h1><p>Welcome, {profile.name.split(' ')[0]}.</p></div>
+      <div className="dashboard-tools">{tools.map((tool,index)=><button className="tool-card" key={tool} type="button" onClick={()=>tool==='Inspection'?setPage('inspection'):tool==='Listing'?setPage('listing'):undefined}><span className="tool-number">{String(index+1).padStart(2,'0')}</span><span className="tool-name">{tool}</span>{tool==='Listing'&&<span className="tool-count">{listings.length} saved</span>}</button>)}</div>
+      <div className="dashboard-account"><div className="profile-summary"><div><span className="summary-label">REN NUMBER</span><strong>{profile.renNumber}</strong></div><div><span className="summary-label">AGENCY</span><strong>{profile.agency}</strong></div></div><button className="edit-profile-button" type="button" onClick={()=>setPage('profile')}>Edit personal information</button></div>
+    </section> : page === 'inspection' ? <section className="workspace-page">
+      <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
+      <form onSubmit={e=>{e.preventDefault();setPage('signature')}} className="inspection-form">
+        {sections.map((section,index)=><section className="inspection-section" key={section.title}><div className="section-heading"><span className="section-index">{String(index+1).padStart(2,'0')}</span><h2>{section.title}</h2></div><div className="inspection-fields">{section.fields.map(field=><div className={'inspection-field '+(field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={field} value={data[field.id] ?? (field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>)}</div></section>)}
+        <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={()=>setPage('dashboard')}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
+      </form>
+    </section> : page === 'signature' ? <section className="workspace-page signature-page">
+      <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('inspection')}>← Back to Inspection</button><div className="eyebrow">OWNER VALIDATION</div><h1>Signature</h1><p>Owner signature is optional. You can save this listing without a signature.</p></div>
+      <div className="signature-card"><div className="signature-title">Agreed by Vendor</div><p>Digital signature for owner validation</p><SignaturePad onChange={setSignature}/><div className="signature-actions"><button className="edit-profile-button" type="button" onClick={()=>setPage('inspection')}>Back</button><button className="continue-button" type="button" onClick={saveListing}>Save Listing <span>✓</span></button></div></div>
+    </section> : <section className="workspace-page listing-page">
+      <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">YOUR RECORDS</div><h1>Listing</h1><p>{listings.length} saved {listings.length===1?'listing':'listings'}.</p></div>
+      {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
+      {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <div className="listing-records">{listings.map((item,i)=><button className="listing-record" type="button" key={item.id} onClick={()=>setActiveListing(item)}><span className="tool-number">{String(listings.length-i).padStart(2,'0')}</span><strong>{String(item.data.address || item.data.vendorName || 'Property listing')}</strong><span>{item.data.propertyType || 'Property type not specified'}</span><small>{new Date(item.savedAt).toLocaleDateString()}</small></button>)}</div>}
+      {activeListing && <div className="listing-detail"><div className="section-heading"><h2>Listing Details</h2><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div><div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>{activeListing.signature&&<div className="detail-signature"><span>Vendor Signature</span><img src={activeListing.signature} alt="Vendor digital signature"/></div>}</div>}
+      <div className="inspection-actions"><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>New Inspection <span>+</span></button></div>
+    </section>}
+    <footer className="footer"><span>NuData</span><span>Version 0.1.0</span></footer>
+    {needRefresh&&<aside className="update-notice" role="status"><span>A new NuData version is ready.</span><button onClick={()=>updateServiceWorker?.()}>Update now</button></aside>}
+  </main>
 }
