@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { registerSW } from 'virtual:pwa-register'
-import { addListingImages, getListingImages, deleteListingImage, type StoredPropertyImage } from './gallery'
 
 type Profile = { name: string; renNumber: string; agency: string; contact: string; otherContact: string }
 type InspectionData = Record<string, string | string[]>
-type Listing = { id: string; savedAt: string; data: InspectionData; signature: string }
+type Listing = { id: string; savedAt: string; data: InspectionData; signature: string; telegramLink?: string }
 const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '' }
 const PROFILE_KEY = 'nudata.profile.v1'
 const LISTINGS_KEY = 'nudata.listings.v1'
@@ -203,53 +202,13 @@ export default function App() {
   const [signature, setSignature] = useState('')
   const [listings, setListings] = useState<Listing[]>(readListings)
   const [activeListing, setActiveListing] = useState<Listing | null>(null)
-  const [galleryImages, setGalleryImages] = useState<Array<StoredPropertyImage & { previewUrl: string }>>([])
-  const [galleryLoading, setGalleryLoading] = useState(false)
-  const [galleryBusy, setGalleryBusy] = useState(false)
-  const [galleryError, setGalleryError] = useState('')
-  const [galleryNotice, setGalleryNotice] = useState('')
-  const [selectedImageIds, setSelectedImageIds] = useState<string[]>([])
-  const galleryObjectUrls = useRef<string[]>([])
+  const [telegramLink, setTelegramLink] = useState('')
   const [rental, setRental] = useState<RentalData>(emptyRental)
   const [copyStatus, setCopyStatus] = useState('')
   const [showInspectionExit, setShowInspectionExit] = useState(false)
   useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    if (!activeListing) {
-      galleryObjectUrls.current.forEach(url => URL.revokeObjectURL(url))
-      galleryObjectUrls.current = []
-      setGalleryImages([])
-      setSelectedImageIds([])
-      setGalleryError('')
-      setGalleryNotice('')
-      setGalleryLoading(false)
-      return
-    }
-    setGalleryLoading(true)
-    setGalleryError('')
-    setGalleryNotice('')
-    setSelectedImageIds([])
-    getListingImages(activeListing.id).then(records => {
-      if (cancelled) return
-      const urls: string[] = []
-      const views = records.map(record => {
-        const previewUrl = URL.createObjectURL(record.thumbnail || record.blob)
-        urls.push(previewUrl)
-        return { ...record, previewUrl }
-      })
-      galleryObjectUrls.current = urls
-      setGalleryImages(views)
-    }).catch(error => {
-      if (!cancelled) setGalleryError(error instanceof Error ? error.message : 'Unable to load this gallery.')
-    }).finally(() => { if (!cancelled) setGalleryLoading(false) })
-    return () => {
-      cancelled = true
-      galleryObjectUrls.current.forEach(url => URL.revokeObjectURL(url))
-      galleryObjectUrls.current = []
-    }
-  }, [activeListing?.id])
+  useEffect(() => { setTelegramLink(activeListing?.telegramLink || '') }, [activeListing?.id])
   const hasInspectionData = Object.values(data).some(value => Array.isArray(value) ? value.length > 0 : String(value).trim() !== '')
   function requestInspectionExit() { if (hasInspectionData) setShowInspectionExit(true); else setPage('dashboard') }
   function saveInspectionDraftAndExit() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); setShowInspectionExit(false); setPage('dashboard') } catch { /* keep the form open if storage is unavailable */ } }
@@ -307,88 +266,33 @@ TOTAL = *${money(String(handoverTotal))}*
 # A + B + C + D = *${money(String(rentalTotal))}*`
   const rentalComplete = rental.rent.trim() !== '' && Number(rental.rent) > 0 && rental.years.trim() !== '' && Number(rental.years) >= 1 && Number.isInteger(Number(rental.years)) && ['security','advance','utilities','agreement'].every(key => rental[key as keyof RentalData].trim() !== '' && Number(rental[key as keyof RentalData]) >= 0)
   async function copyRentalTemplate() { try { await navigator.clipboard.writeText(rentalTemplate); setCopyStatus('Copied!') } catch { setCopyStatus('Copy unavailable on this browser.') } }
-  // Gallery files stay in IndexedDB; only temporary preview URLs live in component memory.
-  async function refreshListingGallery(listingId: string) {
-    const records = await getListingImages(listingId)
-    galleryObjectUrls.current.forEach(url => URL.revokeObjectURL(url))
-    const urls: string[] = []
-    const views = records.map(record => {
-      const previewUrl = URL.createObjectURL(record.thumbnail || record.blob)
-      urls.push(previewUrl)
-      return { ...record, previewUrl }
-    })
-    galleryObjectUrls.current = urls
-    setGalleryImages(views)
-  }
-  async function handleGalleryUpload(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || [])
-    event.target.value = ''
-    if (!activeListing || files.length === 0) return
-    setGalleryBusy(true)
-    setGalleryError('')
-    setGalleryNotice('')
-    try {
-      const added = await addListingImages(activeListing.id, files)
-      await refreshListingGallery(activeListing.id)
-      setGalleryNotice(`${added} image${added === 1 ? '' : 's'} saved in original quality.`)
-    } catch (error) {
-      setGalleryError(error instanceof Error ? error.message : 'Unable to save the selected images.')
-    } finally {
-      setGalleryBusy(false)
-    }
-  }
-  function toggleImageSelection(id: string) {
-    setSelectedImageIds(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
-  }
-  async function shareSelectedImages() {
-    const selected = galleryImages.filter(image => selectedImageIds.includes(image.id))
-    if (!selected.length) { setGalleryNotice('Select at least one image first.'); return }
-    try {
-      const files = selected.map((image, index) => new File([image.blob], image.name || `property-image-${index + 1}.jpg`, { type: image.type || image.blob.type || 'image/jpeg' }))
-      if (typeof navigator.share !== 'function' || !navigator.canShare || !navigator.canShare({ files })) {
-        setGalleryNotice('Direct multi-image sharing is not supported here. Use Download Selected below to save the originals, then attach them manually.')
+  function saveTelegramLink() {
+    if (!activeListing) return
+    const value = telegramLink.trim()
+    if (value) {
+      try {
+        const url = new URL(value)
+        if (url.protocol !== 'https:' || !['t.me', 'www.t.me', 'telegram.me', 'www.telegram.me'].includes(url.hostname)) {
+          window.alert('Please enter a valid HTTPS Telegram link (t.me or telegram.me).')
+          return
+        }
+      } catch {
+        window.alert('Please enter a valid Telegram link, for example https://t.me/youralbum.')
         return
       }
-      await navigator.share({ files, title: String(activeListing?.data.address || 'Property images') })
-      setGalleryNotice('Share sheet opened.')
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return
-      setGalleryError('Sharing was unavailable. Your original images remain safely stored in NuData.')
     }
-  }
-  async function downloadSelectedImages() {
-    const selected = galleryImages.filter(image => selectedImageIds.includes(image.id))
-    if (!selected.length) { setGalleryNotice('Select at least one image first.'); return }
-    setGalleryNotice('Preparing original image files…')
-    selected.forEach((image, index) => {
-      const url = URL.createObjectURL(image.blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = image.name || `property-image-${index + 1}.jpg`
-      anchor.rel = 'noopener'
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 30000)
-    })
-    setGalleryNotice(`Requested ${selected.length} original image download${selected.length === 1 ? '' : 's'}. iPhone may ask you to confirm or save files individually.`)
-  }
-  async function removeGalleryImage(id: string) {
-    if (!activeListing) return
-    setGalleryBusy(true)
+    const updated = { ...activeListing, telegramLink: value }
+    const next = listings.map(item => item.id === activeListing.id ? updated : item)
     try {
-      await deleteListingImage(id)
-      setSelectedImageIds(current => current.filter(item => item !== id))
-      await refreshListingGallery(activeListing.id)
-      setGalleryNotice('Image removed from this Listing.')
-    } catch (error) {
-      setGalleryError(error instanceof Error ? error.message : 'Unable to remove image.')
-    } finally {
-      setGalleryBusy(false)
+      localStorage.setItem(LISTINGS_KEY, JSON.stringify(next))
+      setListings(next)
+      setActiveListing(updated)
+    } catch {
+      window.alert('Unable to save the Telegram link on this device.')
     }
   }
   function saveListing() {
-    const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature }
+    const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature, telegramLink: '' }
     const next = [record, ...listings]
     try { localStorage.setItem(LISTINGS_KEY, JSON.stringify(next)); localStorage.removeItem(DRAFT_KEY); setListings(next); setData({}); setSignature(''); setActiveListing(record); setPage('listing') } catch { /* keep data in the current screen if storage is unavailable */ }
   }
@@ -481,26 +385,14 @@ TOTAL = *${money(String(handoverTotal))}*
         <div className="section-heading"><h2>Listing Details</h2><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div>
         <div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>
         {activeListing.signature&&<div className="detail-signature"><span>Vendor Signature</span><img src={activeListing.signature} alt="Vendor digital signature"/></div>}
-        <section className="property-gallery" aria-label="Property photo gallery">
-          <div className="section-heading"><div><h2>Property Photos</h2><p className="gallery-subtitle">{galleryImages.length} original {galleryImages.length===1?'image':'images'} stored for this Listing</p></div><label className="gallery-add-button">{galleryBusy?'Saving…':'Add Photos'}<input type="file" accept="image/*" multiple disabled={galleryBusy} onChange={handleGalleryUpload}/></label></div>
-          <p className="gallery-quality-note">Original files are kept unchanged. Thumbnails are separate display copies.</p>
-          {galleryLoading && <p className="gallery-status">Loading this Listing’s gallery…</p>}
-          {galleryError && <p className="gallery-error" role="alert">{galleryError}</p>}
-          {galleryNotice && <p className="gallery-status" role="status">{galleryNotice}</p>}
-          {!galleryLoading && galleryImages.length===0 && <div className="gallery-empty">No photos saved for this Listing yet. Add photos to keep them with this property.</div>}
-          {galleryImages.length>0 && <>
-            <div className="gallery-toolbar"><span>{selectedImageIds.length} selected</span><button type="button" className="gallery-text-button" onClick={()=>setSelectedImageIds(selectedImageIds.length===galleryImages.length?[]:galleryImages.map(image=>image.id))}>{selectedImageIds.length===galleryImages.length?'Clear selection':'Select all'}</button></div>
-            <div className="gallery-grid">{galleryImages.map(image=><article className={'gallery-item '+(selectedImageIds.includes(image.id)?'is-selected':'')} key={image.id}>
-              <button type="button" className="gallery-image-select" onClick={()=>toggleImageSelection(image.id)} aria-pressed={selectedImageIds.includes(image.id)} aria-label={selectedImageIds.includes(image.id)?'Deselect '+image.name:'Select '+image.name}>
-                <img src={image.previewUrl} alt={image.name} loading="lazy"/>
-                <span className="gallery-check">{selectedImageIds.includes(image.id)?'✓':''}</span>
-              </button>
-              <div className="gallery-image-meta"><span title={image.name}>{image.name}</span><small>{(image.size/1024/1024).toFixed(1)} MB</small></div>
-              <button type="button" className="gallery-remove" disabled={galleryBusy} onClick={()=>removeGalleryImage(image.id)}>Remove</button>
-            </article>)}</div>
-            <div className="gallery-actions"><button type="button" className="continue-button" disabled={!selectedImageIds.length} onClick={shareSelectedImages}>Share / Save Selected <span>↗</span></button><button type="button" className="edit-profile-button" disabled={!selectedImageIds.length} onClick={downloadSelectedImages}>Download Selected</button></div>
-            <p className="gallery-footnote">Share opens the iPhone share sheet when multi-image sharing is supported. Otherwise, download the originals and attach them manually in WhatsApp.</p>
-          </>}
+        <section className="telegram-link-section" aria-label="Telegram property photos">
+          <div className="section-heading"><div><h2>Telegram Link</h2><p className="telegram-link-hint">Paste the Telegram album or folder link for this property. Photos stay in Telegram, not on this device.</p></div></div>
+          <label className="telegram-link-label" htmlFor="listing-telegram-link">Property photos link</label>
+          <input id="listing-telegram-link" className="field-input telegram-link-input" type="url" inputMode="url" autoComplete="url" placeholder="https://t.me/youralbum" value={telegramLink} onChange={event=>setTelegramLink(event.target.value)}/>
+          <div className="telegram-link-actions">
+            <button type="button" className="continue-button" onClick={saveTelegramLink}>Save Link <span>✓</span></button>
+            {activeListing.telegramLink && <a className="edit-profile-button telegram-open-link" href={activeListing.telegramLink} target="_blank" rel="noopener noreferrer">Open Telegram <span>↗</span></a>}
+          </div>
         </section>
       </div>}
       <div className="inspection-actions"><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>New Inspection <span>+</span></button></div>
