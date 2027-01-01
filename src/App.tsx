@@ -23,7 +23,7 @@ const sections = [
   { title: 'Property Identification', fields: [
     { id: 'unitNo', label: 'Unit No.', placeholder: 'e.g. 05' }, { id: 'floorNo', label: 'Floor No.', placeholder: 'e.g. 09' },
     { id: 'block', label: 'Block', placeholder: 'e.g. A' }, { id: 'streetNo', label: 'Street No.', placeholder: 'e.g. No. 25' },
-    { id: 'streetName', label: 'Street Name', placeholder: 'e.g. Jalan Ampang' }, { id: 'city', label: 'City', placeholder: 'Enter city' },
+    { id: 'propertyName', label: 'Property Name', placeholder: 'e.g. KLCC Condominium' }, { id: 'streetName', label: 'Street Name', placeholder: 'e.g. Jalan Ampang' }, { id: 'city', label: 'City', placeholder: 'Enter city' },
     { id: 'postcode', label: 'Postcode', placeholder: 'e.g. 50450' }, { id: 'district', label: 'District', placeholder: 'Enter district' },
     { id: 'state', label: 'State', placeholder: 'Enter state' },
     { id: 'latitude', label: 'Latitude (DD)', placeholder: 'e.g. 3.1390', type: 'number' }, { id: 'longitude', label: 'Longitude (DD)', placeholder: 'e.g. 101.6869', type: 'number' },
@@ -227,10 +227,16 @@ function ListingCard({ item, index, total, onOpen }: { item: Listing; index: num
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [item.id])
+  const price = String(item.data.askingPrice || item.data.lastPrice || item.data.marketValue || '').trim()
+  const propertyName = String(item.data.propertyName || item.data.streetName || propertyAddress(item.data) || item.data.address || 'Property listing')
   return <button className="listing-record" type="button" onClick={onOpen}>
     {coverUrl ? <img className="listing-record-cover" src={coverUrl} alt="" /> : <span className="listing-record-cover listing-record-cover-empty" aria-hidden="true" />}
     <span className="tool-number">{String(total-index).padStart(2,'0')}</span>
-    <span className="listing-record-info"><strong>{String(propertyAddress(item.data) || item.data.address || item.data.vendorName || 'Property listing')}</strong><span>{String(item.data.propertyType || 'Property type not specified')}</span><small>{new Date(item.savedAt).toLocaleDateString()}</small></span>
+    <span className="listing-record-info">
+      <strong>{price ? money(price) : 'Price not set'}</strong>
+      <span>{propertyName}</span>
+      <small>{String(item.data.propertyType || 'Type not set')} · {item.data.builtUp ? String(item.data.builtUp) + ' sqft' : 'Built-up not set'} · {String(item.data.tenure || 'Tenure not set')}</small>
+    </span>
   </button>
 }
 
@@ -276,6 +282,11 @@ export default function App() {
   const [data, setData] = useState<InspectionData>(readDraft)
   const [signature, setSignature] = useState('')
   const [listings, setListings] = useState<Listing[]>(readListings)
+  const [listingMinPrice, setListingMinPrice] = useState('')
+  const [listingMaxPrice, setListingMaxPrice] = useState('')
+  const [listingTenureFilter, setListingTenureFilter] = useState('')
+  const [listingTypeFilter, setListingTypeFilter] = useState('')
+  const [listingAreaFilter, setListingAreaFilter] = useState('')
   const [activeListing, setActiveListing] = useState<Listing | null>(null)
   const [externalImageLink, setExternalImageLink] = useState('')
   const [newCoverFile, setNewCoverFile] = useState<File | null>(null)
@@ -575,7 +586,19 @@ TOTAL = *${money(String(handoverTotal))}*
     </section> : <section className="workspace-page listing-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">YOUR RECORDS</div><h1>Listing</h1><p>{listings.length} saved {listings.length===1?'listing':'listings'}.</p></div>
       {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(propertyAddress(activeListing.data) || activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
-      {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <div className="listing-records">{listings.map((item,i)=><ListingCard key={item.id} item={item} index={i} total={listings.length} onOpen={()=>setActiveListing(item)}/>)}</div>}
+      {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <>
+        <section className="listing-filters" aria-label="Filter listings">
+          <div className="listing-filter-heading"><h2>Filter Listings</h2><button type="button" className="listing-filter-reset" onClick={()=>{setListingMinPrice('');setListingMaxPrice('');setListingTenureFilter('');setListingTypeFilter('');setListingAreaFilter('')}}>Clear filters</button></div>
+          <div className="listing-filter-grid">
+            <label className="listing-filter-field"><span>Minimum Price (RM)</span><input type="number" min="0" inputMode="numeric" placeholder="Any" value={listingMinPrice} onChange={e=>setListingMinPrice(e.target.value)}/></label>
+            <label className="listing-filter-field"><span>Maximum Price (RM)</span><input type="number" min="0" inputMode="numeric" placeholder="Any" value={listingMaxPrice} onChange={e=>setListingMaxPrice(e.target.value)}/></label>
+            <label className="listing-filter-field"><span>Tenure</span><select value={listingTenureFilter} onChange={e=>setListingTenureFilter(e.target.value)}><option value="">All tenures</option>{Array.from(new Set(listings.map(item=>String(item.data.tenure||'').trim()).filter(Boolean))).sort().map(value=><option key={value} value={value}>{value}</option>)}</select></label>
+            <label className="listing-filter-field"><span>Type</span><select value={listingTypeFilter} onChange={e=>setListingTypeFilter(e.target.value)}><option value="">All types</option>{Array.from(new Set(listings.map(item=>String(item.data.propertyType||'').trim()).filter(Boolean))).sort().map(value=><option key={value} value={value}>{value}</option>)}</select></label>
+            <label className="listing-filter-field listing-filter-area"><span>Area / Property</span><input type="search" placeholder="Property, city, district or state" value={listingAreaFilter} onChange={e=>setListingAreaFilter(e.target.value)}/></label>
+          </div>
+        </section>
+        {(()=>{const min=listingMinPrice.trim()===''?null:Number(listingMinPrice);const max=listingMaxPrice.trim()===''?null:Number(listingMaxPrice);const term=listingAreaFilter.trim().toLocaleLowerCase();const filtered=listings.filter(item=>{const raw=String(item.data.askingPrice||item.data.lastPrice||item.data.marketValue||'').trim();const price=raw===''?null:Number(raw);const area=[item.data.propertyName,item.data.streetName,item.data.city,item.data.district,item.data.state,propertyAddress(item.data)].map(value=>String(value||'')).join(' ').toLocaleLowerCase();return (min===null||(price!==null&&price>=min))&&(max===null||(price!==null&&price<=max))&&(!listingTenureFilter||String(item.data.tenure||'')===listingTenureFilter)&&(!listingTypeFilter||String(item.data.propertyType||'')===listingTypeFilter)&&(!term||area.includes(term))}) ;return <><p className="listing-filter-count">Showing {filtered.length} of {listings.length} listings</p>{filtered.length ? <div className="listing-records">{filtered.map((item,i)=><ListingCard key={item.id} item={item} index={i} total={filtered.length} onOpen={()=>setActiveListing(item)}/>)}</div> : <div className="empty-listings listing-no-results"><strong>No matching listings</strong><p>Try changing or clearing your filters.</p></div>}</>})()}
+      </>}
       {activeListing && <div className="listing-detail">
         <div className="section-heading"><h2>Listing Details</h2><div className="listing-detail-actions"><button type="button" className="discard-button" onClick={()=>{setDeletePassword('');setDeleteError('');setShowDeleteConfirm(true)}}>Delete Listing</button><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div></div>
         <div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>
