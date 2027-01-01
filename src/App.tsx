@@ -172,7 +172,7 @@ function CompassField({ value, onChange }: { value: string | string[]; onChange:
   </div>
 }
 function normalizePhoneNumber(value: string) {
-  const phone = String(value || '').trim().replace(/[()\\s.-]/g, '');
+  const phone = String(value || '').trim().replace(/[()\s.-]/g, '');
   if (!phone) return '';
   if (phone.startsWith('+')) return phone;
   return '+60' + phone.replace(/^0+/, '');
