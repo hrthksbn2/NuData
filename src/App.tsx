@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent, type ChangeEvent } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 import { addListingImages, getListingImages, deleteListingImage, type StoredPropertyImage } from './gallery'
 
@@ -319,7 +319,7 @@ TOTAL = *${money(String(handoverTotal))}*
     galleryObjectUrls.current = urls
     setGalleryImages(views)
   }
-  async function handleGalleryUpload(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleGalleryUpload(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files || [])
     event.target.value = ''
     if (!activeListing || files.length === 0) return
