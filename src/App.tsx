@@ -215,7 +215,7 @@ TOTAL = *${money(String(handoverTotal))}*
     try { localStorage.setItem(LISTINGS_KEY, JSON.stringify(next)); localStorage.removeItem(DRAFT_KEY); setListings(next); setData({}); setSignature(''); setActiveListing(record); setPage('listing') } catch { /* keep data in the current screen if storage is unavailable */ }
   }
   return <main className="app-shell">
-    <header className="topbar"><button className="brand" type="button" onClick={() => page === 'inspection' ? requestInspectionExit() : setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
+    <header className="topbar"><button className="brand" type="button" onClick={() => page === 'inspection' || page === 'signature' ? requestInspectionExit() : setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
     {page === 'profile' ? <section className="profile-page">
       <div className="page-heading"><div className="eyebrow">GETTING STARTED</div><h1>Personal Information</h1><p>Enter your details to set up your NuData workspace.</p></div>
       <form className="profile-form" onSubmit={saveAndContinue}><div className="profile-grid" aria-label="Personal information fields">
