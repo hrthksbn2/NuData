@@ -9,7 +9,6 @@ const PROFILE_KEY = 'nudata.profile.v1'
 const LISTINGS_KEY = 'nudata.listings.v1'
 const DRAFT_KEY = 'nudata.inspection.draft.v1'
 const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'Payment Structure', 'TBC (To Be Continued)']
-const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const emptyRental = { rent: '', years: '1', security: '', advance: '', utilities: '', agreement: '' }
 type RentalData = typeof emptyRental
 function money(value: string) { const amount = Number(value || 0); return `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
