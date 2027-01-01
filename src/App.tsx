@@ -307,6 +307,7 @@ TOTAL = *${money(String(handoverTotal))}*
 # A + B + C + D = *${money(String(rentalTotal))}*`
   const rentalComplete = rental.rent.trim() !== '' && Number(rental.rent) > 0 && rental.years.trim() !== '' && Number(rental.years) >= 1 && Number.isInteger(Number(rental.years)) && ['security','advance','utilities','agreement'].every(key => rental[key as keyof RentalData].trim() !== '' && Number(rental[key as keyof RentalData]) >= 0)
   async function copyRentalTemplate() { try { await navigator.clipboard.writeText(rentalTemplate); setCopyStatus('Copied!') } catch { setCopyStatus('Copy unavailable on this browser.') } }
+  // Gallery files stay in IndexedDB; only temporary preview URLs live in component memory.
   async function refreshListingGallery(listingId: string) {
     const records = await getListingImages(listingId)
     galleryObjectUrls.current.forEach(url => URL.revokeObjectURL(url))
