@@ -10,6 +10,9 @@ const LISTINGS_KEY = 'nudata.listings.v1'
 const DRAFT_KEY = 'nudata.inspection.draft.v1'
 const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'Payment Structure', 'TBC (To Be Continued)']
 const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+const emptyRental = { rent: '', years: '1', security: '', advance: '', utilities: '', agreement: '' }
+type RentalData = typeof emptyRental
+function money(value: string) { const amount = Number(value || 0); return `RM ${amount.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
 const sections = [
   { title: 'Inspection Information', fields: [
     { id: 'inspectionDate', label: 'Date', type: 'date' }, { id: 'caseNo', label: 'Case No', placeholder: 'Enter case number' },
@@ -123,13 +126,15 @@ export default function App() {
   const [needRefresh, setNeedRefresh] = useState(false)
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
-  const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure'>(() => {
+  const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure' | 'rental'>(() => {
     const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() ? 'dashboard' : 'profile'
   })
   const [data, setData] = useState<InspectionData>(readDraft)
   const [signature, setSignature] = useState('')
   const [listings, setListings] = useState<Listing[]>(readListings)
   const [activeListing, setActiveListing] = useState<Listing | null>(null)
+  const [rental, setRental] = useState<RentalData>(emptyRental)
+  const [copyStatus, setCopyStatus] = useState('')
   useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
   useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)) } catch { /* keep current form usable */ } }, [data])
   const requiredComplete = useMemo(() => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim()), [profile])
@@ -139,6 +144,10 @@ export default function App() {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); setPage('dashboard') } catch { /* keep form open */ }
   }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
+  const rentalTotal = ['security','advance','utilities','agreement'].reduce((sum,key) => sum + Number(rental[key as keyof RentalData] || 0), 0)
+  const rentalTemplate = `RENTAL PAYMENT DETAILS\n\nMonthly Rental: ${money(rental.rent)}\nTenancy Period: ${rental.years} ${Number(rental.years) === 1 ? 'year' : 'years'}\n\nDEPOSIT BREAKDOWN\n1. Security Deposit: ${money(rental.security)}\n2. Advance Rental: ${money(rental.advance)}\n3. Utilities Deposit: ${money(rental.utilities)}\n4. Tenancy Agreement: ${money(rental.agreement)}\n\nTotal Initial Payment: ${money(String(rentalTotal))}`
+  const rentalComplete = rental.rent.trim() !== '' && Number(rental.rent) > 0 && rental.years.trim() !== '' && Number(rental.years) >= 1 && Number.isInteger(Number(rental.years)) && ['security','advance','utilities','agreement'].every(key => rental[key as keyof RentalData].trim() !== '' && Number(rental[key as keyof RentalData]) >= 0)
+  async function copyRentalTemplate() { try { await navigator.clipboard.writeText(rentalTemplate); setCopyStatus('Copied!') } catch { setCopyStatus('Copy unavailable on this browser.') } }
   function saveListing() {
     const record: Listing = { id: crypto.randomUUID?.() || String(Date.now()), savedAt: new Date().toISOString(), data: { ...data }, signature }
     const next = [record, ...listings]
@@ -158,7 +167,25 @@ export default function App() {
     </section> : page === 'paymentStructure' ? <section className="workspace-page payment-structure-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Payment Structure</h1><p>Select a payment structure category.</p></div>
       <div className="payment-structure-options">
-        {['Rental','Subsale','Project'].map((option,index)=><div className="payment-structure-option" key={option}><span className="tool-number">{String(index+1).padStart(2,'0')}</span><strong>{option}</strong></div>)}
+        {['Rental','Subsale','Project'].map((option,index)=><button className="payment-structure-option" type="button" key={option} onClick={()=>option==='Rental'?setPage('rental'):undefined}><span className="tool-number">{String(index+1).padStart(2,'0')}</span><strong>{option}</strong></button>)}
+      </div>
+    </section> : page === 'rental' ? <section className="workspace-page rental-page">
+      <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('paymentStructure')}>← Payment Structure</button><div className="eyebrow">PAYMENT STRUCTURE</div><h1>Rental</h1><p>Enter the rental details to generate a ready-to-share payment summary.</p></div>
+      <div className="rental-card">
+        <div className="rental-fields">
+          <label className="rental-field"><span>Monthly Rental</span><div className="currency-input"><span>RM</span><input type="number" min="0.01" step="0.01" inputMode="decimal" placeholder="0.00" value={rental.rent} onChange={e=>setRental(v=>({...v,rent:e.target.value}))}/></div></label>
+          <label className="rental-field"><span>Tenancy Period (Years)</span><input type="number" min="1" step="1" inputMode="numeric" value={rental.years} onChange={e=>setRental(v=>({...v,years:e.target.value}))}/><small>Minimum contract period: 1 year</small></label>
+        </div>
+        <div className="section-heading"><h2>Deposit Breakdown</h2></div>
+        <div className="rental-fields">
+          {([{key:'security',label:'1. Security Deposit'},{key:'advance',label:'2. Advance Rental'},{key:'utilities',label:'3. Utilities Deposit'},{key:'agreement',label:'4. Tenancy Agreement'}] as const).map(item=><label className="rental-field" key={item.key}><span>{item.label}</span><div className="currency-input"><span>RM</span><input type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={rental[item.key]} onChange={e=>setRental(v=>({...v,[item.key]:e.target.value}))}/></div></label>)}
+        </div>
+        <div className="rental-total"><span>Total Initial Payment</span><strong>{money(String(rentalTotal))}</strong></div>
+      </div>
+      <div className="rental-preview">
+        <div className="section-heading"><h2>Message Template</h2><span className="template-live">LIVE PREVIEW</span></div>
+        {rentalComplete ? <pre>{rentalTemplate}</pre> : <p className="template-hint">Fill in the rental amount and all four deposit amounts to generate the message. Enter RM 0.00 if a deposit does not apply.</p>}
+        <div className="rental-copy-row"><button className="continue-button" type="button" disabled={!rentalComplete} onClick={copyRentalTemplate}>Copy Template <span>⧉</span></button>{copyStatus&&<span className="copy-status" role="status">{copyStatus}</span>}</div>
       </div>
     </section> : page === 'inspection' ? <section className="workspace-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
