@@ -169,6 +169,32 @@ function Field({ field, value, onChange }: { field: any; value: string | string[
   return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
 }
 
+function ListingCard({ item, index, total, onOpen }: { item: Listing; index: number; total: number; onOpen: () => void }) {
+  const [coverUrl, setCoverUrl] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl = ''
+    getListingCover(item.id).then(cover => {
+      if (cancelled || !cover) return
+      objectUrl = URL.createObjectURL(cover.thumbnail)
+      setCoverUrl(objectUrl)
+    }).catch(() => {
+      // Keep the listing usable if its optional thumbnail is unavailable.
+    })
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [item.id])
+  return <button className="listing-record" type="button" onClick={onOpen}>
+    {coverUrl ? <img className="listing-record-cover" src={coverUrl} alt="" /> : <span className="listing-record-cover listing-record-cover-empty" aria-hidden="true" />}
+    <span className="tool-number">{String(total-index).padStart(2,'0')}</span>
+    <strong>{String(item.data.address || item.data.vendorName || 'Property listing')}</strong>
+    <span>{item.data.propertyType || 'Property type not specified'}</span>
+    <small>{new Date(item.savedAt).toLocaleDateString()}</small>
+  </button>
+}
+
 function SignaturePad({ onChange }: { onChange: (data: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
@@ -453,7 +479,7 @@ TOTAL = *${money(String(handoverTotal))}*
     </section> : <section className="workspace-page listing-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">YOUR RECORDS</div><h1>Listing</h1><p>{listings.length} saved {listings.length===1?'listing':'listings'}.</p></div>
       {activeListing && <div className="saved-confirmation"><strong>Listing saved successfully.</strong><span>{String(activeListing.data.address || activeListing.data.vendorName || 'New property listing')}</span></div>}
-      {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <div className="listing-records">{listings.map((item,i)=><button className="listing-record" type="button" key={item.id} onClick={()=>setActiveListing(item)}><span className="tool-number">{String(listings.length-i).padStart(2,'0')}</span><strong>{String(item.data.address || item.data.vendorName || 'Property listing')}</strong><span>{item.data.propertyType || 'Property type not specified'}</span><small>{new Date(item.savedAt).toLocaleDateString()}</small></button>)}</div>}
+      {listings.length===0 ? <div className="empty-listings"><strong>No listings yet</strong><p>Complete an Inspection and save it to see the record here.</p><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>Start Inspection <span>→</span></button></div> : <div className="listing-records">{listings.map((item,i)=><ListingCard key={item.id} item={item} index={i} total={listings.length} onOpen={()=>setActiveListing(item)}/>)}</div>}
       {activeListing && <div className="listing-detail">
         <div className="section-heading"><h2>Listing Details</h2><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div>
         <div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>
