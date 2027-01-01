@@ -113,7 +113,8 @@ function Field({ field, value, onChange }: { field: any; value: string | string[
   if (field.type === 'multi') return <div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && value.includes(option)} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value : []), option] : (Array.isArray(value) ? value : []).filter(x => x !== option))} /><span>{option}</span></label>)}</div>
   if (field.type === 'compass') return <div className="compass-field"><div className="compass"><span className="compass-n">N</span><span className="compass-e">E</span><span className="compass-s">S</span><span className="compass-w">W</span><div className="compass-needle" /></div><div className="direction-options">{directions.map(d => <label className="choice" key={d}><input type="radio" name="orientation" checked={value === d} onChange={() => onChange(d)} /><span>{d}</span></label>)}</div><input className="field-input degree-input" value={typeof value === 'string' && !directions.includes(value) ? value : ''} onChange={e => onChange(e.target.value)} placeholder="Other direction (°)" /></div>
   if (field.type === 'textarea') return <textarea className="field-input field-textarea" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
-  return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
+  if (field.type === 'date') return <label className="date-field"><span className={value ? 'date-field-value' : 'date-field-placeholder'}>{typeof value === 'string' && value ? new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'DD / MM / YYYY'}</span><input className="field-input date-field-native" type="date" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} aria-label={field.label} /></label>
+  return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
 }
 
 function SignaturePad({ onChange }: { onChange: (data: string) => void }) {
@@ -152,8 +153,12 @@ export default function App() {
   const [activeListing, setActiveListing] = useState<Listing | null>(null)
   const [rental, setRental] = useState<RentalData>(emptyRental)
   const [copyStatus, setCopyStatus] = useState('')
+  const [showInspectionExit, setShowInspectionExit] = useState(false)
   useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
-  useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)) } catch { /* keep current form usable */ } }, [data])
+  const hasInspectionData = Object.values(data).some(value => Array.isArray(value) ? value.length > 0 : String(value).trim() !== '')
+  function requestInspectionExit() { if (hasInspectionData) setShowInspectionExit(true); else setPage('dashboard') }
+  function saveInspectionDraftAndExit() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); setShowInspectionExit(false); setPage('dashboard') } catch { /* keep the form open if storage is unavailable */ } }
+  function discardInspectionAndExit() { localStorage.removeItem(DRAFT_KEY); setData({}); setSignature(''); setShowInspectionExit(false); setPage('dashboard') }
   const requiredComplete = useMemo(() => Boolean(profile.name.trim() && profile.renNumber.trim() && profile.agency.trim() && profile.contact.trim()), [profile])
   function updateField(field: keyof Profile, value: string) { setProfile(current => ({ ...current, [field]: value })) }
   function saveAndContinue(event: FormEvent<HTMLFormElement>) {
@@ -210,7 +215,7 @@ TOTAL = *${money(String(handoverTotal))}*
     try { localStorage.setItem(LISTINGS_KEY, JSON.stringify(next)); localStorage.removeItem(DRAFT_KEY); setListings(next); setData({}); setSignature(''); setActiveListing(record); setPage('listing') } catch { /* keep data in the current screen if storage is unavailable */ }
   }
   return <main className="app-shell">
-    <header className="topbar"><button className="brand" type="button" onClick={() => setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
+    <header className="topbar"><button className="brand" type="button" onClick={() => page === 'inspection' ? requestInspectionExit() : setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
     {page === 'profile' ? <section className="profile-page">
       <div className="page-heading"><div className="eyebrow">GETTING STARTED</div><h1>Personal Information</h1><p>Enter your details to set up your NuData workspace.</p></div>
       <form className="profile-form" onSubmit={saveAndContinue}><div className="profile-grid" aria-label="Personal information fields">
@@ -249,7 +254,7 @@ TOTAL = *${money(String(handoverTotal))}*
         <button className="continue-button" type="button" disabled>Copy for Vendor <span>⧉</span></button>
       </div>
     </section> : page === 'inspection' ? <section className="workspace-page">
-      <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
+      <div className="workspace-heading"><button className="back-link" type="button" onClick={requestInspectionExit}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
       <form onSubmit={e=>{e.preventDefault();setPage('signature')}} className="inspection-form">
         {sections.map((section,index)=><section className="inspection-section" key={section.title}><div className="section-heading"><span className="section-index">{String(index+1).padStart(2,'0')}</span><h2>{section.title}</h2></div>{section.title === 'Calculation' ? <div className="calculation-layout">
           <div className={'calculation-subsection '+(calculationRate === 0 ? 'calculation-disabled' : '')}>
@@ -277,7 +282,7 @@ TOTAL = *${money(String(handoverTotal))}*
             </div>
           </div>
         </div> : <div className="inspection-fields">{section.fields.map(field=><div className={'inspection-field '+('type' in field && field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={field} value={data[field.id] ?? ('type' in field && field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>)}</div>}</section>)}
-        <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={()=>setPage('dashboard')}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
+        <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={requestInspectionExit}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('inspection')}>← Back to Inspection</button><div className="eyebrow">OWNER VALIDATION</div><h1>Signature</h1><p>Owner signature is optional. You can save this listing without a signature.</p></div>
@@ -289,6 +294,7 @@ TOTAL = *${money(String(handoverTotal))}*
       {activeListing && <div className="listing-detail"><div className="section-heading"><h2>Listing Details</h2><button type="button" className="back-link" onClick={()=>setActiveListing(null)}>Close</button></div><div className="detail-grid">{Object.entries(activeListing.data).filter(([,v])=>Array.isArray(v)?v.length>0:Boolean(v)).map(([key,value])=><div className="detail-item" key={key}><span>{key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())}</span><strong>{Array.isArray(value)?value.join(', '):value}</strong></div>)}</div>{activeListing.signature&&<div className="detail-signature"><span>Vendor Signature</span><img src={activeListing.signature} alt="Vendor digital signature"/></div>}</div>}
       <div className="inspection-actions"><button className="continue-button" type="button" onClick={()=>{setData(readDraft());setPage('inspection')}}>New Inspection <span>+</span></button></div>
     </section>}
+    {showInspectionExit && <div className="modal-backdrop" role="presentation"><section className="inspection-exit-modal" role="dialog" aria-modal="true" aria-labelledby="inspection-exit-title"><h2 id="inspection-exit-title">Leave Inspection?</h2><p>Your inspection has entered information. Would you like to save it as a draft before leaving?</p><div className="inspection-exit-actions"><button type="button" className="edit-profile-button" onClick={()=>setShowInspectionExit(false)}>Stay</button><button type="button" className="discard-button" onClick={discardInspectionAndExit}>Don’t Save</button><button type="button" className="continue-button" onClick={saveInspectionDraftAndExit}>Save Draft</button></div></section></div>}
     <footer className="footer"><span>NuData</span><span>Version 0.1.0</span></footer>
     {needRefresh&&<aside className="update-notice" role="status"><span>A new NuData version is ready.</span><button onClick={()=>updateServiceWorker?.()}>Update now</button></aside>}
   </main>
