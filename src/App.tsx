@@ -97,7 +97,7 @@ function estimateRpgtRate(category: string, purchaseDate: string, disposalDate: 
   return 0
 }
 function formatRM(value: number) {
-  return 'RM ' + Math.max(0, value).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return 'RM ' + value.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 function readProfile(): Profile {
   try { const saved = localStorage.getItem(PROFILE_KEY); return saved ? { ...emptyProfile, ...JSON.parse(saved) } : emptyProfile } catch { return emptyProfile }
@@ -161,7 +161,9 @@ export default function App() {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); setPage('dashboard') } catch { /* keep form open */ }
   }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
-  const calculationDisposalDate = String(data.inspectionDate || new Date().toISOString().slice(0, 10))
+  const today = new Date()
+  const localToday = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+  const calculationDisposalDate = String(data.inspectionDate || localToday)
   const calculationRate = estimateRpgtRate(String(data.vendorCategory || ''), String(data.purchaseDate || ''), calculationDisposalDate)
   const calculationSellingPrice = Number(data.calcSellingPrice || 0)
   const calculationPurchasePrice = Number(data.calcPurchasePrice || 0)
@@ -222,8 +224,8 @@ export default function App() {
           <div className={'calculation-subsection '+(calculationRate === 0 ? 'calculation-disabled' : '')}>
             <div className="calculation-subheading"><h3>Subsection A · RPGT Calculator</h3><span>{calculationRate === 0 ? 'Not applicable' : calculationRate === null ? 'Estimate pending details' : 'Estimated rate: '+calculationRate+'%'}</span></div>
             <div className="calculation-fields">
-              <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00"/></label>
-              <label className="inspection-field"><span className="inspection-label">SPA Purchase Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcPurchasePrice || ''} onChange={e=>updateData('calcPurchasePrice',e.target.value)} placeholder="0.00"/></label>
+              <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00" disabled={calculationRate === 0}/</label>
+              <label className="inspection-field"><span className="inspection-label">SPA Purchase Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcPurchasePrice || ''} onChange={e=>updateData('calcPurchasePrice',e.target.value)} placeholder="0.00" disabled={calculationRate === 0}/</label>
               <div className="calculation-line"><span>Agent Fee (3.24% of selling price)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
               <div className="calculation-line"><span>Legal Fee + Stamp Duty</span><strong>{formatRM(calculationLegalFee + calculationStampDuty)}</strong></div>
               <div className="calculation-line"><span>Estimated Gain</span><strong>{formatRM(calculationGain)}</strong></div>
@@ -235,7 +237,7 @@ export default function App() {
           <div className="calculation-subsection">
             <div className="calculation-subheading"><h3>Subsection B · Nett Profit</h3><span>Always active</span></div>
             <div className="calculation-fields">
-              <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00"/></label>
+              <div className="calculation-line"><span>SPA Selling Price</span><strong>{formatRM(calculationSellingPrice)}</strong></div>
               <div className="calculation-line"><span>Outstanding Loan (from Property Details)</span><strong>{formatRM(calculationLoan)}</strong></div>
               <div className="calculation-line"><span>Agent Fee (3.24%)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
               <label className="inspection-field"><span className="inspection-label">Legal Fee (RM)</span><input className="field-input" type="number" min="0" value={data.calcLegalFee || ''} onChange={e=>updateData('calcLegalFee',e.target.value)} placeholder="0.00"/></label>
