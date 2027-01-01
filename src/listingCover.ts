@@ -87,3 +87,14 @@ export async function getListingCover(listingId: string): Promise<StoredListingC
     request.onerror = () => reject(request.error || new Error('Unable to load the listing image.'))
   })
 }
+
+export async function removeListingCover(listingId: string): Promise<void> {
+  const db = await openGalleryDB()
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(COVER_STORE, 'readwrite')
+    transaction.objectStore(COVER_STORE).delete(listingId)
+    transaction.oncomplete = () => resolve()
+    transaction.onerror = () => reject(transaction.error || new Error('Unable to remove the listing thumbnail.'))
+    transaction.onabort = () => reject(transaction.error || new Error('Thumbnail removal was cancelled.'))
+  })
+}
