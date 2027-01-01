@@ -36,19 +36,39 @@ function openGalleryDB(): Promise<IDBDatabase> {
 }
 
 async function makeThumbnail(file: File): Promise<Blob | null> {
-  try {
-    const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height))
+  const drawThumbnail = (source: CanvasImageSource, width: number, height: number) => {
+    const scale = Math.min(1, 480 / Math.max(width, height))
     const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    canvas.width = Math.max(1, Math.round(width * scale))
+    canvas.height = Math.max(1, Math.round(height * scale))
     const context = canvas.getContext('2d')
-    if (!context) { bitmap.close(); return null }
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
-    return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.76))
+    if (!context) return Promise.resolve(null)
+    context.drawImage(source, 0, 0, canvas.width, canvas.height)
+    return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.76))
+  }
+  try {
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(file)
+      const thumbnail = await drawThumbnail(bitmap, bitmap.width, bitmap.height)
+      bitmap.close()
+      return thumbnail
+    }
+  } catch {
+    // Fall through to the iPhone-friendly Image element path.
+  }
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    const loaded = await new Promise<HTMLImageElement>((resolve, reject) => {
+      image.onload = () => resolve(image)
+      image.onerror = () => reject(new Error('This image format cannot be previewed by this browser.'))
+      image.src = url
+    })
+    return await drawThumbnail(loaded, loaded.naturalWidth, loaded.naturalHeight)
   } catch {
     return null
+  } finally {
+    URL.revokeObjectURL(url)
   }
 }
 
