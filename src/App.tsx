@@ -262,6 +262,14 @@ export default function App() {
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
   const [passwordInput, setPasswordInput] = useState('')
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('')
+  const [recoveryMode, setRecoveryMode] = useState(false)
+  const [recoveryUsername, setRecoveryUsername] = useState('')
+  const [recoveryKeyInput, setRecoveryKeyInput] = useState('')
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState('')
+  const [recoveryError, setRecoveryError] = useState('')
+  const [recoveryKeyDisplay, setRecoveryKeyDisplay] = useState('')
+  const [recoveryCopied, setRecoveryCopied] = useState(false)
   const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure' | 'rental'>(() => {
     const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() && p.username.trim() && p.passwordSalt && p.passwordHash ? 'dashboard' : 'profile'
   })
@@ -323,11 +331,37 @@ export default function App() {
   async function saveAndContinue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!requiredComplete) return
     try {
+      if (profile.passwordHash && passwordInput && !(await verifyPassword(currentPasswordInput, profile.passwordSalt, profile.passwordHash))) { window.alert('Enter your current password before changing it.'); return }
       let nextProfile = { ...profile, username: profile.username.trim(), contact: normalizePhoneNumber(profile.contact), otherContact: normalizePhoneNumber(profile.otherContact) }
       if (passwordInput) { const credentials = await hashPassword(passwordInput); nextProfile = { ...nextProfile, passwordSalt: credentials.salt, passwordHash: credentials.hash } }
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile)); setProfile(nextProfile); setPasswordInput(''); setPage('dashboard')
+      let newKey = ''
+      if (!nextProfile.recoverySalt || !nextProfile.recoveryHash) {
+        newKey = generateRecoveryKey()
+        const recovery = await hashPassword(normalizeRecoveryKey(newKey))
+        nextProfile = { ...nextProfile, recoverySalt: recovery.salt, recoveryHash: recovery.hash }
+      }
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile)); setProfile(nextProfile); setPasswordInput(''); setCurrentPasswordInput('')
+      if (newKey) { setRecoveryKeyDisplay(newKey); setRecoveryCopied(false) } else setPage('dashboard')
     } catch { window.alert('Unable to save your profile securely on this device. Please try again.') }
   }
+  async function resetForgottenPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setRecoveryError('')
+    try {
+      const saved = readProfile()
+      const validUser = recoveryUsername.trim().toLowerCase() === saved.username.trim().toLowerCase()
+      const validKey = await verifyPassword(normalizeRecoveryKey(recoveryKeyInput), saved.recoverySalt, saved.recoveryHash)
+      if (!validUser || !validKey) { setRecoveryError('Username or Recovery Key is incorrect.'); return }
+      if (recoveryNewPassword.length < 8) { setRecoveryError('Password must be at least 8 characters.'); return }
+      const password = await hashPassword(recoveryNewPassword)
+      const newKey = generateRecoveryKey()
+      const recovery = await hashPassword(normalizeRecoveryKey(newKey))
+      const nextProfile = { ...saved, passwordSalt: password.salt, passwordHash: password.hash, recoverySalt: recovery.salt, recoveryHash: recovery.hash }
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile)); setProfile(nextProfile)
+      setRecoveryMode(false); setRecoveryUsername(''); setRecoveryKeyInput(''); setRecoveryNewPassword(''); setRecoveryError('')
+      setRecoveryKeyDisplay(newKey); setRecoveryCopied(false)
+    } catch { setRecoveryError('Unable to reset password on this device. Please try again.') }
+  }
+  function finishRecoveryKeyNotice() { setRecoveryKeyDisplay(''); setRecoveryCopied(false); setPage('dashboard') }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
   const today = new Date()
   const localToday = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
