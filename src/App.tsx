@@ -108,10 +108,53 @@ function readListings(): Listing[] {
 function readDraft(): InspectionData {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}') as InspectionData } catch { return {} }
 }
+function CompassField({ value, onChange }: { value: string | string[]; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [heading, setHeading] = useState<number | null>(null)
+  const [sensorError, setSensorError] = useState('')
+  useEffect(() => {
+    if (!open) return
+    const update = (event: Event) => {
+      const e = event as DeviceOrientationEvent & { webkitCompassHeading?: number }
+      let result = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : typeof e.alpha === 'number' ? (360 - e.alpha + (screen.orientation?.angle || 0)) % 360 : null
+      if (result !== null && Number.isFinite(result)) setHeading(Math.round((result + 360) % 360))
+    }
+    window.addEventListener('deviceorientation', update as EventListener)
+    window.addEventListener('deviceorientationabsolute', update as EventListener)
+    return () => {
+      window.removeEventListener('deviceorientation', update as EventListener)
+      window.removeEventListener('deviceorientationabsolute', update as EventListener)
+    }
+  }, [open])
+  async function openCompass() {
+    setSensorError('')
+    setHeading(null)
+    const orientation = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> }
+    if (typeof orientation.requestPermission === 'function') {
+      try {
+        const permission = await orientation.requestPermission()
+        if (permission !== 'granted') { setSensorError('Compass access was not allowed.'); return }
+      } catch { setSensorError('Unable to access the compass sensor.'); return }
+    }
+    setOpen(true)
+  }
+  return <div className="compass-control">
+    <button type="button" className="compass-open-button" onClick={openCompass}>◎ <span>{typeof value === 'string' && value ? value : 'Open compass'}</span></button>
+    {open && <div className="compass-modal-backdrop"><div className="compass-modal" role="dialog" aria-modal="true" aria-label="Compass">
+      <div className="compass-modal-heading"><strong>Compass</strong><button type="button" onClick={() => setOpen(false)}>Close</button></div>
+      <div className="live-compass" style={{ transform: `rotate(-${heading ?? 0}deg)` }}><span className="live-compass-n">N</span><span className="live-compass-e">E</span><span className="live-compass-s">S</span><span className="live-compass-w">W</span><div className="live-compass-needle" /></div>
+      <div className="compass-reading">{heading === null ? 'Waiting for compass…' : `${heading}°`}</div>
+      {sensorError && <p className="compass-error">{sensorError}</p>}
+      <p className="compass-hint">Point the top of your phone towards the property’s facing direction.</p>
+      <button type="button" className="primary-button" disabled={heading === null} onClick={() => { onChange(`${heading}°`); setOpen(false) }}>Save degree</button>
+    </div></div>}
+    {sensorError && !open && <span className="compass-error">{sensorError}</span>}
+  </div>
+}
 function Field({ field, value, onChange }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void }) {
   if (field.type === 'choice') return <div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="radio" name={field.id} checked={value === option} onChange={() => onChange(option)} /><span>{option}</span></label>)}</div>
   if (field.type === 'multi') return <div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && value.includes(option)} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value : []), option] : (Array.isArray(value) ? value : []).filter(x => x !== option))} /><span>{option}</span></label>)}</div>
-  if (field.type === 'compass') return <div className="compass-field"><div className="compass"><span className="compass-n">N</span><span className="compass-e">E</span><span className="compass-s">S</span><span className="compass-w">W</span><div className="compass-needle" /></div><div className="direction-options">{directions.map(d => <label className="choice" key={d}><input type="radio" name="orientation" checked={value === d} onChange={() => onChange(d)} /><span>{d}</span></label>)}</div><input className="field-input degree-input" value={typeof value === 'string' && !directions.includes(value) ? value : ''} onChange={e => onChange(e.target.value)} placeholder="Other direction (°)" /></div>
+  if (field.type === 'compass') return <CompassField value={value} onChange={v => onChange(v)} />
   if (field.type === 'textarea') return <textarea className="field-input field-textarea" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
   if (field.type === 'date') return <label className="date-field"><span className={value ? 'date-field-value' : 'date-field-placeholder'}>{typeof value === 'string' && value ? new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'DD / MM / YYYY'}</span><input className="field-input date-field-native" type="date" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} aria-label={field.label} /></label>
   return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
