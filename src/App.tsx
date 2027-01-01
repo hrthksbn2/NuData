@@ -11,6 +11,7 @@ type Profile = {
 
 const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: '', otherContact: '' }
 const PROFILE_KEY = 'nudata.profile.v1'
+const tools = ['Listing', 'Inspection Sheet', 'Calculator', 'Marketing', 'TBC (To Be Continued)']
 
 function readProfile(): Profile {
   try {
@@ -25,9 +26,9 @@ export default function App() {
   const [needRefresh, setNeedRefresh] = useState(false)
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
-  const [page, setPage] = useState<'profile' | 'home'>(() => {
+  const [page, setPage] = useState<'profile' | 'dashboard'>(() => {
     const saved = readProfile()
-    return saved.name.trim() && saved.renNumber.trim() && saved.agency.trim() && saved.contact.trim() ? 'home' : 'profile'
+    return saved.name.trim() && saved.renNumber.trim() && saved.agency.trim() && saved.contact.trim() ? 'dashboard' : 'profile'
   })
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function App() {
     if (!requiredComplete) return
     try {
       localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
-      setPage('home')
+      setPage('dashboard')
     } catch {
       // Stay on the profile page if this device cannot save the details.
     }
@@ -112,15 +113,29 @@ export default function App() {
           </form>
         </section>
       ) : (
-        <section className="home-page">
-          <div className="eyebrow">YOUR WORKSPACE</div>
-          <h1>Welcome, {profile.name.split(' ')[0]}.</h1>
-          <p>Your personal information has been saved. Your NuData workspace is ready for its next building block.</p>
-          <div className="profile-summary">
-            <div><span className="summary-label">REN NUMBER</span><strong>{profile.renNumber}</strong></div>
-            <div><span className="summary-label">AGENCY</span><strong>{profile.agency}</strong></div>
+        <section className="dashboard-page">
+          <div className="dashboard-heading">
+            <div className="eyebrow">YOUR WORKSPACE</div>
+            <h1>Dashboard</h1>
+            <p>Welcome, {profile.name.split(' ')[0]}.</p>
           </div>
-          <button className="edit-profile-button" type="button" onClick={() => setPage('profile')}>Edit personal information</button>
+
+          <div className="dashboard-tools">
+            {tools.map((tool, index) => (
+              <div className="tool-card" key={tool}>
+                <span className="tool-number">{String(index + 1).padStart(2, '0')}</span>
+                <span className="tool-name">{tool}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="dashboard-account">
+            <div className="profile-summary">
+              <div><span className="summary-label">REN NUMBER</span><strong>{profile.renNumber}</strong></div>
+              <div><span className="summary-label">AGENCY</span><strong>{profile.agency}</strong></div>
+            </div>
+            <button className="edit-profile-button" type="button" onClick={() => setPage('profile')}>Edit personal information</button>
+          </div>
         </section>
       )}
 
