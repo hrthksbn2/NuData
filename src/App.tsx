@@ -276,7 +276,6 @@ export default function App() {
   const [recoveryError, setRecoveryError] = useState('')
   const [recoveryKeyDisplay, setRecoveryKeyDisplay] = useState('')
   const [recoveryCopied, setRecoveryCopied] = useState(false)
-  const [recoveryKeyBusy, setRecoveryKeyBusy] = useState(false)
   const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure' | 'rental'>(() => {
     const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() && p.username.trim() && p.passwordSalt && p.passwordHash ? 'dashboard' : 'profile'
   })
@@ -372,24 +371,6 @@ export default function App() {
       setRecoveryMode(false); setRecoveryUsername(''); setRecoveryKeyInput(''); setRecoveryNewPassword(''); setRecoveryError('')
       setRecoveryKeyDisplay(newKey); setRecoveryCopied(false)
     } catch { setRecoveryError('Unable to reset password on this device. Please try again.') }
-  }
-  async function regenerateRecoveryKey() {
-    setRecoveryKeyBusy(true)
-    try {
-      const saved = readProfile()
-      if (!saved.username || !saved.passwordHash) throw new Error('Profile credentials are unavailable.')
-      const newKey = generateRecoveryKey()
-      const recovery = await hashPassword(normalizeRecoveryKey(newKey))
-      const nextProfile = { ...saved, recoverySalt: recovery.salt, recoveryHash: recovery.hash }
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile))
-      setProfile(nextProfile)
-      setRecoveryKeyDisplay(newKey)
-      setRecoveryCopied(false)
-    } catch {
-      window.alert('Unable to generate a new Recovery Key. Your current account data has not been changed.')
-    } finally {
-      setRecoveryKeyBusy(false)
-    }
   }
   function finishRecoveryKeyNotice() { setRecoveryKeyDisplay(''); setRecoveryCopied(false); setPage('dashboard') }
   function updateData(id: string, value: string | string[]) { setData(current => ({ ...current, [id]: value })) }
@@ -514,7 +495,6 @@ TOTAL = *${money(String(handoverTotal))}*
         <label className="profile-row" htmlFor="profile-password"><span className="row-number">07</span><span className="field-name">{profile.passwordHash ? 'New Password' : 'Password'} <span className="required">*</span></span><input id="profile-password" type="password" autoComplete="new-password" value={passwordInput} onChange={e=>setPasswordInput(e.target.value)} placeholder={profile.passwordHash ? 'Leave blank to keep current password' : 'At least 8 characters'} required={!profile.passwordHash} minLength={8}/></label>
         {profile.passwordHash&&passwordInput&&<label className="profile-row"><span className="row-number" aria-hidden="true"></span><span className="field-name">Current Password</span><input type="password" autoComplete="current-password" value={currentPasswordInput} onChange={e=>setCurrentPasswordInput(e.target.value)} required/></label>}
         <p className="profile-security-note">Changing your password requires your current password. If forgotten, use your Recovery Key.</p>
-        <div className="profile-recovery-tools"><p>Forgot your password and lost your Recovery Key? If this NuData session is still open, generate a replacement here.</p><button type="button" className="edit-profile-button" onClick={()=>void regenerateRecoveryKey()} disabled={recoveryKeyBusy}>{recoveryKeyBusy ? "Generating…" : "Generate New Recovery Key"}</button></div>
       </div><div className="form-bottom"><span className="required-note"><span className="required">*</span> Required fields</span><button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span>→</span></button></div></form><button type="button" className="back-link" onClick={()=>{setRecoveryUsername(profile.username);setRecoveryMode(true)}}>Forgot password?</button>
     </>}
     </section> : page === 'dashboard' ? <section className="dashboard-page">
