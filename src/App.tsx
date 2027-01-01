@@ -168,12 +168,11 @@ export default function App() {
   const calculationSellingPrice = Number(data.calcSellingPrice || 0)
   const calculationPurchasePrice = Number(data.calcPurchasePrice || 0)
   const calculationAgentFee = calculationSellingPrice * 0.0324
-  const calculationLegalFee = Number(data.calcLegalFee || 0)
-  const calculationStampDuty = Number(data.calcStampDuty || 0)
-  const calculationGain = calculationSellingPrice - calculationPurchasePrice - calculationAgentFee - calculationLegalFee - calculationStampDuty
+  const calculationLegalAndStampDuty = Number(data.calcLegalAndStampDuty ?? (Number(data.calcLegalFee || 0) + Number(data.calcStampDuty || 0)))
+  const calculationGain = calculationSellingPrice - calculationPurchasePrice - calculationAgentFee - calculationLegalAndStampDuty
   const calculationRpgt = calculationRate && calculationRate > 0 ? Math.max(0, calculationGain) * calculationRate / 100 : 0
   const calculationLoan = Number(data.outstandingLoan || 0)
-  const calculationNettProfit = calculationSellingPrice - calculationLoan - calculationAgentFee - calculationLegalFee - calculationStampDuty - calculationRpgt
+  const calculationNettProfit = calculationSellingPrice - calculationLoan - calculationAgentFee - calculationLegalAndStampDuty - calculationRpgt
   const rentalTotal = ['security','advance','utilities','agreement'].reduce((sum,key) => sum + Number(rental[key as keyof RentalData] || 0), 0)
   const bookingTotal = Number(rental.advance || 0) + Number(rental.agreement || 0)
   const handoverTotal = Number(rental.security || 0) + Number(rental.utilities || 0)
@@ -254,7 +253,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <label className="inspection-field"><span className="inspection-label">SPA Selling Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcSellingPrice || ''} onChange={e=>updateData('calcSellingPrice',e.target.value)} placeholder="0.00" disabled={calculationRate === 0}/></label>
               <label className="inspection-field"><span className="inspection-label">SPA Purchase Price (RM)</span><input className="field-input" type="number" min="0" value={data.calcPurchasePrice || ''} onChange={e=>updateData('calcPurchasePrice',e.target.value)} placeholder="0.00" disabled={calculationRate === 0}/></label>
               <div className="calculation-line"><span>Agent Fee (3.24% of selling price)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
-              <div className="calculation-line"><span>Legal Fee + Stamp Duty</span><strong>{formatRM(calculationLegalFee + calculationStampDuty)}</strong></div>
+              <div className="calculation-line"><span>Legal Fee + Stamp Duty</span><strong>{formatRM(calculationLegalAndStampDuty)}</strong></div>
               <div className="calculation-line"><span>Estimated Gain</span><strong>{formatRM(calculationGain)}</strong></div>
               <div className="calculation-line calculation-result"><span>Estimated RPGT Cost</span><strong>{calculationRate === null ? 'Complete Purchase Date & Vendor Category' : formatRM(calculationRpgt)}</strong></div>
             </div>
@@ -267,8 +266,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="calculation-line"><span>SPA Selling Price</span><strong>{formatRM(calculationSellingPrice)}</strong></div>
               <div className="calculation-line"><span>Outstanding Loan (from Property Details)</span><strong>{formatRM(calculationLoan)}</strong></div>
               <div className="calculation-line"><span>Agent Fee (3.24%)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
-              <label className="inspection-field"><span className="inspection-label">Legal Fee (RM)</span><input className="field-input" type="number" min="0" value={data.calcLegalFee || ''} onChange={e=>updateData('calcLegalFee',e.target.value)} placeholder="0.00"/></label>
-              <label className="inspection-field"><span className="inspection-label">Stamp Duty (RM)</span><input className="field-input" type="number" min="0" value={data.calcStampDuty || ''} onChange={e=>updateData('calcStampDuty',e.target.value)} placeholder="0.00"/></label>
+              <label className="inspection-field"><span className="inspection-label">Legal Fee + Stamp Duty (RM)</span><input className="field-input" type="number" min="0" value={data.calcLegalAndStampDuty ?? (data.calcLegalFee || data.calcStampDuty ? String(Number(data.calcLegalFee || 0) + Number(data.calcStampDuty || 0)) : '')} onChange={e=>updateData('calcLegalAndStampDuty',e.target.value)} placeholder="Enter combined amount"/></label>
               <div className={'calculation-line '+(calculationRate === 0 ? 'calculation-excluded' : '')}><span>RPGT Cost {calculationRate === 0 ? '(Not applicable)' : ''}</span><strong>{calculationRate === null ? 'Pending estimate' : formatRM(calculationRpgt)}</strong></div>
               <div className="calculation-line calculation-result"><span>{calculationRate === null ? "Nett Profit (RPGT pending)" : "Nett Profit"}</span><strong>{formatRM(calculationNettProfit)}</strong></div>
             </div>
