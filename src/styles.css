@@ -76,3 +76,32 @@
 
 /* Shared +60 prefix for every telephone field across NuData forms. */
 .phone-input{width:100%;min-width:0;display:flex;align-items:center;overflow:hidden;border:1px solid #e5e9f0;border-radius:7px;background:#fbfcfe}.phone-input:focus-within{border-color:#8ba4e9;background:#fff;box-shadow:0 0 0 3px #315cce12}.phone-input .phone-prefix{flex:0 0 auto;padding-left:12px;color:#53627a;font-size:14px;font-weight:650}.phone-input .field-input{min-width:0;flex:1;border:0;border-radius:0;background:transparent;box-shadow:none}.phone-input .field-input:focus{border:0;box-shadow:none;background:transparent}
+
+
+/* Listing summary and combined filters */
+.listing-record{grid-template-rows:auto;min-height:88px}
+.listing-record-info{gap:4px}
+.listing-record-info strong{color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
+.listing-record-info>span{color:#354052;font-size:12px;font-weight:650}
+.listing-record-info small{color:var(--muted);font-size:10px;line-height:1.5;white-space:normal}
+.listing-filters{margin:0 0 14px;padding:18px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.listing-filter-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.listing-filter-heading h2{margin:0;color:var(--ink);font-size:14px;font-weight:700}
+.listing-filter-reset{padding:5px 0;border:0;background:none;color:var(--accent);font-size:11px;font-weight:650}
+.listing-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.listing-filter-field{display:grid;gap:6px;min-width:0;color:#465166;font-size:11px;font-weight:650}
+.listing-filter-field input,.listing-filter-field select{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid #e5e9f0;border-radius:7px;outline:none;background:#fbfcfe;color:var(--ink);font-size:12px}
+.listing-filter-field input:focus,.listing-filter-field select:focus{border-color:#8ba4e9;background:#fff;box-shadow:0 0 0 3px #315cce12}
+.listing-filter-area{grid-column:1/-1}
+.listing-filter-count{margin:0 0 9px;color:var(--muted);font-size:10px}
+.listing-no-results{margin-top:4px}
+@media(max-width:700px){
+ .listing-filters{padding:15px 12px}
+ .listing-filter-grid{gap:10px}
+ .listing-filter-field{font-size:10px}
+ .listing-filter-field input,.listing-filter-field select{height:42px;font-size:14px}
+ .listing-record{min-height:82px;grid-template-rows:auto}
+ .listing-record-info strong{font-size:13px}
+ .listing-record-info>span{font-size:11px}
+ .listing-record-info small{font-size:9px}
+}
