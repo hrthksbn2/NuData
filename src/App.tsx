@@ -293,7 +293,7 @@ export default function App() {
   async function saveAndContinue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!requiredComplete) return
     try {
-      let nextProfile = { ...profile, username: profile.username.trim() }
+      let nextProfile = { ...profile, username: profile.username.trim(), contact: profile.contact.trim() ? '+60' + profile.contact.replace(/^\\+?60\\s*/, '').replace(/^0+/, '') : '', otherContact: profile.otherContact.trim() ? '+60' + profile.otherContact.replace(/^\\+?60\\s*/, '').replace(/^0+/, '') : '' }
       if (passwordInput) { const credentials = await hashPassword(passwordInput); nextProfile = { ...nextProfile, passwordSalt: credentials.salt, passwordHash: credentials.hash } }
       localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile)); setProfile(nextProfile); setPasswordInput(''); setPage('dashboard')
     } catch { window.alert('Unable to save your profile securely on this device. Please try again.') }
