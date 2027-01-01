@@ -45,10 +45,10 @@ const sections = [
     { id: 'tenancyStatus', label: 'Tenancy Status?', type: 'choice', options: ['Vacant','Rented','Own Stay'] }, { id: 'ownLawyer', label: 'Own Lawyer?', type: 'choice', options: ['No','Yes'] }
   ]},
   { title: 'Property Details & Valuation', fields: [
-    { id: 'bedrooms', label: 'Number of Bedrooms', type: 'multi', options: ['1','2','3','4','5','6','More'] },
-    { id: 'bathrooms', label: 'Number of Bathrooms', type: 'multi', options: ['1','2','3','4','5','6','More'] },
-    { id: 'parking', label: 'Number of Parking', type: 'multi', options: ['1','2','3','4','5','6','More'] },
-    { id: 'parkingLevel', label: 'Parking Level', type: 'multi', options: ['1','2','3','4','5','6','More'] },
+    { id: 'bedrooms', label: 'Number of Bedrooms', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'bedroomsOther', otherPlaceholder: 'Enter number' },
+    { id: 'bathrooms', label: 'Number of Bathrooms', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'bathroomsOther', otherPlaceholder: 'Enter number' },
+    { id: 'parking', label: 'Number of Parking', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'parkingOther', otherPlaceholder: 'Enter number' },
+    { id: 'parkingLevel', label: 'Parking Level', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'parkingLevelOther', otherPlaceholder: 'Enter number' },
     { id: 'facilities', label: 'Facilities', type: 'textarea', placeholder: 'Enter available facilities' },
     { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
     { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
@@ -194,7 +194,7 @@ function PhoneField({ value, onChange, className = 'field-input', wrapperClassNa
 
 function Field({ field, value, onChange }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void }) {
   if (field.type === 'choice' || field.type === 'choiceOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="radio" name={field.id} checked={value === option} onChange={() => onChange(option)} /><span>{option}</span></label>)}</div>{field.type === 'choiceOther' && value === 'Others' && <input className="field-input choice-other-input" type="number" min="0" max="100" step="0.01" value={typeof field.otherValue === 'string' ? field.otherValue : ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter value'} />}</>
-  if (field.type === 'multi') return <div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && value.includes(option)} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value : []), option] : (Array.isArray(value) ? value : []).filter(x => x !== option))} /><span>{option}</span></label>)}</div>
+  if (field.type === 'multi' || field.type === 'multiOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && value.includes(option)} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value : []), option] : (Array.isArray(value) ? value : []).filter(x => x !== option))} /><span>{option}</span></label>)}</div>{field.type === 'multiOther' && Array.isArray(value) && value.includes('More') && <input className="field-input choice-other-input" type="number" min="1" step="1" value={field.otherValue || ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter number'} />}</>
   if (field.type === 'compass') return <CompassField value={value} onChange={v => onChange(v)} />
   if (field.type === 'tel') return <PhoneField value={typeof value === 'string' ? value : ''} onChange={onChange} />
   if (field.type === 'textarea') return <textarea className="field-input field-textarea" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
@@ -510,7 +510,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="calculation-line calculation-result"><span>{calculationRate === null ? "Nett Profit (RPGT pending)" : "Nett Profit"}</span><strong>{formatRM(calculationNettProfit)}</strong></div>
             </div>
           </div>
-        </div> : <div className="inspection-fields">{section.fields.map(field=>{const fieldConfig = 'type' in field && field.type === 'choiceOther' && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; return <div className={'inspection-field '+('type' in field && field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>})}</div>}</section>)}
+        </div> : <div className="inspection-fields">{section.fields.map(field=>{const fieldConfig = 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; return <div className={'inspection-field '+('type' in field && field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>})}</div>}</section>)}
         <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={requestInspectionExit}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
