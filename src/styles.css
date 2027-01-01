@@ -22,8 +22,8 @@ button, a, input { font: inherit; }
 .eyebrow { color: var(--accent); }
 .profile-page { width: min(760px, 100%); margin: auto; padding: 76px 0 88px; }
 .page-heading { margin-bottom: 34px; }
-.page-heading h1, .home-page h1 { margin: 17px 0 12px; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -1.8px; font-weight: 720; }
-.page-heading p, .home-page p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+.page-heading h1, .dashboard-heading h1 { margin: 17px 0 12px; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -1.8px; font-weight: 720; }
+.page-heading p, .dashboard-heading p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
 .profile-form { padding: 25px 26px 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 .profile-grid { display: grid; gap: 9px; }
 .profile-row { display: grid; grid-template-columns: 30px max-content minmax(0, 1fr); align-items: center; column-gap: 17px; min-height: 52px; cursor: text; }
@@ -38,9 +38,15 @@ button, a, input { font: inherit; }
 .continue-button, .edit-profile-button { min-height: 42px; padding: 0 17px; border: 0; border-radius: 7px; color: #fff; background: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .continue-button span { margin-left: 12px; }
 .continue-button:disabled { color: #aab1bd; background: #edf0f4; cursor: not-allowed; }
-.home-page { width: min(760px, 100%); margin: auto; padding: 90px 0 110px; }
-.home-page h1 { font-size: clamp(38px, 6vw, 58px); }
-.profile-summary { display: flex; flex-wrap: wrap; gap: 36px; margin: 34px 0 26px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.dashboard-page { width: min(920px, 100%); margin: auto; padding: 66px 0 76px; }
+.dashboard-heading { margin-bottom: 32px; }
+.dashboard-heading h1 { margin-bottom: 8px; }
+.dashboard-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tool-card { min-height: 116px; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.tool-number { color: #a0a8b5; font-size: 11px; font-variant-numeric: tabular-nums; }
+.tool-name { color: var(--ink); font-size: 18px; font-weight: 650; letter-spacing: -0.35px; }
+.dashboard-account { margin-top: 30px; }
+.profile-summary { display: flex; flex-wrap: wrap; gap: 36px; margin: 0 0 18px; padding: 17px 20px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .profile-summary > div { display: grid; gap: 7px; }
 .summary-label { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1.2px; }
 .profile-summary strong { color: var(--ink); font-size: 14px; font-weight: 650; }
@@ -55,7 +61,7 @@ button, a, input { font: inherit; }
   .profile-page { padding: 54px 0 66px; }
   .page-heading { margin-bottom: 26px; }
   .page-heading h1 { font-size: 34px; letter-spacing: -1.3px; }
-  .page-heading p, .home-page p { font-size: 14px; }
+  .page-heading p, .dashboard-heading p { font-size: 14px; }
   .profile-form { padding: 18px 14px 15px; }
   .profile-grid { gap: 10px; }
   .profile-row { grid-template-columns: 23px 105px minmax(0, 1fr); column-gap: 9px; min-height: 48px; }
@@ -64,7 +70,12 @@ button, a, input { font: inherit; }
   .profile-row input { height: 41px; padding: 0 9px; font-size: 13px; }
   .form-bottom { margin-top: 20px; padding-top: 15px; }
   .continue-button { padding: 0 13px; }
-  .home-page { padding: 72px 0 90px; }
-  .profile-summary { gap: 24px; padding: 17px; }
+  .dashboard-page { padding: 48px 0 58px; }
+  .dashboard-heading { margin-bottom: 24px; }
+  .dashboard-heading h1 { font-size: 36px; letter-spacing: -1.3px; }
+  .dashboard-tools { gap: 10px; }
+  .tool-card { min-height: 104px; padding: 15px; }
+  .tool-name { font-size: 15px; }
+  .profile-summary { gap: 24px; padding: 15px 16px; }
   .update-notice { left: 12px; right: 12px; bottom: 12px; justify-content: space-between; }
 }
