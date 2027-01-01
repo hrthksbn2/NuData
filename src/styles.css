@@ -36,7 +36,18 @@
 .calculation-excluded{opacity:.48}
 @media(max-width:700px){.calculation-subsection{padding:14px 12px}.calculation-subheading{align-items:flex-start}.calculation-subheading h3{font-size:13px}.calculation-fields{grid-template-columns:1fr;gap:12px}.calculation-result{grid-column:auto}.calculation-line{font-size:10px}.calculation-result strong{font-size:15px}}
 
-input[type="date"]{display:block;width:100%;max-width:100%;min-width:0;padding-right:8px}
+.date-field{position:relative;display:flex;align-items:center;width:100%;min-width:0;min-height:40px;padding:0 11px;border:1px solid #e5e9f0;border-radius:7px;background:#fbfcfe;color:var(--ink);font-size:13px;cursor:pointer}
+.date-field:focus-within{border-color:#8ba4e9;background:#fff;box-shadow:0 0 0 3px #315cce12}
+.date-field-value,.date-field-placeholder{pointer-events:none}
+.date-field-placeholder{color:#a6afbd}
+.date-field-native{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;cursor:pointer}
+.modal-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#17203366}
+.inspection-exit-modal{width:min(440px,100%);padding:23px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 18px 60px #17203330}
+.inspection-exit-modal h2{margin:0 0 9px;color:var(--ink);font-size:18px}
+.inspection-exit-modal p{margin:0;color:#657086;font-size:13px;line-height:1.6}
+.inspection-exit-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:22px}
+.discard-button{min-height:42px;padding:0 14px;border:1px solid #e3e7ee;border-radius:7px;background:#fff;color:#9b4141;font-size:12px;font-weight:650}
+@media(max-width:700px){.date-field{font-size:16px}.inspection-exit-modal{padding:19px 16px}.inspection-exit-actions{display:grid;grid-template-columns:1fr 1fr}.inspection-exit-actions .continue-button{grid-column:1/-1;grid-row:1}.inspection-exit-actions .edit-profile-button{grid-column:1;grid-row:2}.inspection-exit-actions .discard-button{grid-column:2;grid-row:2}}
 
 @media(max-width:700px){input,textarea,select{font-size:16px!important;}}
 
