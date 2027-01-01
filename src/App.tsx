@@ -314,7 +314,7 @@ TOTAL = *${money(String(handoverTotal))}*
         return
       }
     }
-    const updated = { ...activeListing, externalImageLink: value }
+    const updated = { ...activeListing, externalImageLink: value, telegramLink: undefined }
     const next = listings.map(item => item.id === activeListing.id ? updated : item)
     try {
       localStorage.setItem(LISTINGS_KEY, JSON.stringify(next))
