@@ -105,3 +105,75 @@
  .listing-record-info>span{font-size:11px}
  .listing-record-info small{font-size:9px}
 }
+
+
+/* NuData Bold Architectural design system — semantic theme tokens */
+.app-shell{--page:#171819;--surface:#222526;--surface-raised:#2b2e2f;--ink:#f0ece4;--muted:#aaa69d;--line:#414342;--accent:#c9a875;--accent-strong:#e0bd87;--input:#292c2d;--input-line:#50514e;--soft:#303332;--danger:#df7770;--success:#8fb69a;color:var(--ink);background:var(--page);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:background-color .2s,color .2s}
+.app-shell[data-theme="light-architectural"]{--page:#e9e6de;--surface:#f5f2eb;--surface-raised:#dedbd2;--ink:#292a28;--muted:#77766f;--line:#cbc7bc;--accent:#777b68;--accent-strong:#5e6651;--input:#fbf9f3;--input-line:#cbc7bc;--soft:#e2dfd6;--danger:#a94d45;--success:#557d60}
+.app-shell[data-theme="graphite"]{--page:#202630;--surface:#29313d;--surface-raised:#35404d;--ink:#edf0f3;--muted:#a5afbc;--line:#46515f;--accent:#8baac3;--accent-strong:#b1cce0;--input:#303a47;--input-line:#4c5968;--soft:#35404d;--danger:#e28a83;--success:#8fb9a0}
+.app-shell .topbar{border-color:var(--line)}
+.app-shell .brand,.app-shell .brand-mark{color:var(--ink)}
+.app-shell .brand-mark{background:var(--accent);color:#171819;border-radius:3px;font-weight:850}
+.app-shell .workspace-label,.app-shell .eyebrow{color:var(--muted)}
+.app-shell .eyebrow{color:var(--accent);letter-spacing:.18em}
+.app-shell .page-heading h1,.app-shell .dashboard-heading h1,.app-shell .workspace-heading h1{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:clamp(3.6rem,9vw,7.8rem);font-weight:850;letter-spacing:-.095em;line-height:.78;text-transform:uppercase;max-width:100%;overflow-wrap:anywhere;margin:24px 0 20px;color:var(--ink);text-wrap:balance}
+.app-shell .page-heading h1,.app-shell .dashboard-heading h1{ text-shadow:1px 1px 0 color-mix(in srgb,var(--accent) 18%,transparent)}
+.app-shell .page-heading p,.app-shell .dashboard-heading p,.app-shell .workspace-heading p{color:var(--muted);font-size:13px;max-width:58ch}
+.app-shell .profile-form,.app-shell .tool-card,.app-shell .profile-summary,.app-shell .inspection-section,.app-shell .signature-card,.app-shell .empty-listings,.app-shell .saved-confirmation,.app-shell .listing-detail,.app-shell .listing-filters,.app-shell .payment-structure-option,.app-shell .rental-card,.app-shell .rental-message-box,.app-shell .calculation-subsection{background:var(--surface);border-color:var(--line);border-radius:4px;color:var(--ink);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 5%,transparent)}
+.app-shell .tool-card{min-height:100px;padding:14px 16px;border-left:2px solid var(--accent);border-radius:2px}
+.app-shell .tool-card:hover,.app-shell .payment-structure-option:hover{border-color:var(--accent);transform:translateY(-2px)}
+.app-shell .tool-name,.app-shell .profile-summary strong,.app-shell .empty-listings strong,.app-shell .saved-confirmation strong,.app-shell .payment-structure-option strong,.app-shell .detail-item strong,.app-shell .listing-record-info strong{color:var(--ink)}
+.app-shell .tool-number,.app-shell .row-number,.app-shell .section-index{color:var(--accent);font-variant-numeric:tabular-nums}
+.app-shell .tool-count,.app-shell .summary-label,.app-shell .inspection-label,.app-shell .field-name,.app-shell .rental-field,.app-shell .listing-filter-field,.app-shell .external-link-label{color:var(--muted)}
+.app-shell .section-heading{border-color:var(--line)}
+.app-shell .section-heading h2,.app-shell .calculation-subheading h3{color:var(--ink);font-size:15px;letter-spacing:-.035em}
+.app-shell .profile-row input,.app-shell .field-input,.app-shell .listing-filter-field input,.app-shell .listing-filter-field select,.app-shell .rental-field>input,.app-shell .currency-input,.app-shell .delete-password-field input,.app-shell .date-field{background:var(--input);border-color:var(--input-line);color:var(--ink);border-radius:3px}
+.app-shell .profile-row input::placeholder,.app-shell .field-input::placeholder{color:var(--muted)}
+.app-shell .profile-row input:focus,.app-shell .field-input:focus,.app-shell .listing-filter-field input:focus,.app-shell .listing-filter-field select:focus,.app-shell .rental-field>input:focus,.app-shell .currency-input:focus-within,.app-shell .date-field:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.app-shell .choice{background:var(--input);border-color:var(--input-line);color:var(--ink);border-radius:2px}
+.app-shell .choice:has(input:checked){background:color-mix(in srgb,var(--accent) 17%,var(--surface));border-color:var(--accent);color:var(--ink)}
+.app-shell .continue-button,.app-shell .compass-modal .primary-button{background:var(--accent);color:#171819;border-radius:2px;font-weight:750}
+.app-shell .continue-button:disabled{background:var(--soft);color:var(--muted)}
+.app-shell .edit-profile-button,.app-shell .cover-file-button{background:var(--soft);color:var(--ink);border-radius:2px}
+.app-shell .back-link,.app-shell .listing-filter-reset,.app-shell .signature-tools button{color:var(--accent)}
+.app-shell .listing-record{background:var(--surface);border-color:var(--line);border-radius:3px}
+.app-shell .listing-record-info>span{color:var(--muted)}
+.app-shell .listing-record-info small,.app-shell .detail-item span,.app-shell .detail-signature span{color:var(--muted)}
+.app-shell .detail-item,.app-shell .calculation-line,.app-shell .calculation-subheading,.app-shell .rental-total,.app-shell .form-bottom{border-color:var(--line)}
+.app-shell .calculation-line{color:var(--muted)}
+.app-shell .calculation-line strong,.app-shell .rental-total strong{color:var(--ink)}
+.app-shell .calculation-result{background:var(--surface-raised);color:var(--ink)}
+.app-shell .calculation-disabled{background:var(--soft)}
+.app-shell .rental-message-box pre{background:var(--input);color:var(--ink)}
+.app-shell .profile-security-note,.app-shell .template-hint,.app-shell .calculation-note,.app-shell .empty-listings p,.app-shell .saved-confirmation span{color:var(--muted)}
+.app-shell .profile-phone-input,.app-shell .phone-input{background:var(--input);border-color:var(--input-line)}
+.app-shell .profile-phone-input .phone-prefix,.app-shell .phone-input .phone-prefix{color:var(--muted)}
+.app-shell .signature-wrap{border-color:var(--line)}
+.app-shell .signature-canvas{background:var(--input)}
+.app-shell .footer{border-color:var(--line)}
+.topbar-tools{display:flex;align-items:center;gap:22px}
+.theme-picker{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.14em}
+.theme-picker select{min-height:32px;padding:0 25px 0 9px;border:1px solid var(--line);border-radius:2px;background:var(--surface);color:var(--ink);font-size:11px;font-weight:650}
+.app-shell .topbar-tools{color:var(--ink)}
+@media(max-width:700px){
+ .app-shell{padding:0 13px}
+ .topbar{height:58px}
+ .topbar-tools{gap:8px}
+ .theme-picker{gap:4px;font-size:8px}
+ .theme-picker select{max-width:108px;min-height:30px;font-size:10px}
+ .workspace-label{display:none}
+ .app-shell .page-heading h1,.app-shell .dashboard-heading h1,.app-shell .workspace-heading h1{font-size:clamp(3rem,15vw,4.5rem);letter-spacing:-.095em;line-height:.8;margin:20px 0 15px}
+ .app-shell .dashboard-page{padding:35px 0 48px}
+ .app-shell .dashboard-heading{margin-bottom:20px}
+ .app-shell .dashboard-tools{gap:7px}
+ .app-shell .tool-card{min-height:88px;padding:11px 10px}
+ .app-shell .tool-name{font-size:13px;letter-spacing:-.035em}
+ .app-shell .profile-summary{gap:18px;padding:12px}
+ .app-shell .workspace-page{padding:26px 0 48px}
+ .app-shell .inspection-form{gap:9px}
+ .app-shell .inspection-section{padding:13px 11px}
+ .app-shell .inspection-fields{gap:11px}
+ .app-shell .listing-filters{padding:12px 10px}
+ .app-shell .listing-record{padding:9px 8px;gap:0 7px}
+ .app-shell .rental-card,.app-shell .rental-message-box,.app-shell .calculation-subsection{padding:13px 11px}
+}
