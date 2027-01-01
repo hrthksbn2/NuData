@@ -35,3 +35,7 @@
 .calculation-disabled input:disabled{cursor:not-allowed;background:#eceff3;color:#8992a1}
 .calculation-excluded{opacity:.48}
 @media(max-width:700px){.calculation-subsection{padding:14px 12px}.calculation-subheading{align-items:flex-start}.calculation-subheading h3{font-size:13px}.calculation-fields{grid-template-columns:1fr;gap:12px}.calculation-result{grid-column:auto}.calculation-line{font-size:10px}.calculation-result strong{font-size:15px}}
+
+input[type="date"]{display:block;width:100%;max-width:100%;min-width:0;padding-right:8px}
+
+@media(max-width:700px){input,textarea,select{font-size:16px!important;}}
