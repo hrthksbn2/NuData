@@ -8,7 +8,7 @@ const emptyProfile: Profile = { name: '', renNumber: '', agency: '', contact: ''
 const PROFILE_KEY = 'nudata.profile.v1'
 const LISTINGS_KEY = 'nudata.listings.v1'
 const DRAFT_KEY = 'nudata.inspection.draft.v1'
-const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'TBC (To Be Continued)']
+const tools = ['Listing', 'Inspection', 'Calculator', 'Marketing', 'Payment Structure', 'TBC (To Be Continued)']
 const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const sections = [
   { title: 'Inspection Information', fields: [
@@ -123,7 +123,7 @@ export default function App() {
   const [needRefresh, setNeedRefresh] = useState(false)
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
-  const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing'>(() => {
+  const [page, setPage] = useState<'profile' | 'dashboard' | 'inspection' | 'signature' | 'listing' | 'paymentStructure'>(() => {
     const p = readProfile(); return p.name.trim() && p.renNumber.trim() && p.agency.trim() && p.contact.trim() ? 'dashboard' : 'profile'
   })
   const [data, setData] = useState<InspectionData>(readDraft)
@@ -153,8 +153,13 @@ export default function App() {
       </div><div className="form-bottom"><span className="required-note"><span className="required">*</span> Required fields</span><button className="continue-button" type="submit" disabled={!requiredComplete}>Continue <span>→</span></button></div></form>
     </section> : page === 'dashboard' ? <section className="dashboard-page">
       <div className="dashboard-heading"><div className="eyebrow">YOUR WORKSPACE</div><h1>Dashboard</h1><p>Welcome, {profile.name.split(' ')[0]}.</p></div>
-      <div className="dashboard-tools">{tools.map((tool,index)=><button className="tool-card" key={tool} type="button" onClick={()=>tool==='Inspection'?setPage('inspection'):tool==='Listing'?setPage('listing'):undefined}><span className="tool-number">{String(index+1).padStart(2,'0')}</span><span className="tool-name">{tool}</span>{tool==='Listing'&&<span className="tool-count">{listings.length} saved</span>}</button>)}</div>
+      <div className="dashboard-tools">{tools.map((tool,index)=><button className="tool-card" key={tool} type="button" onClick={()=>tool==='Inspection'?setPage('inspection'):tool==='Listing'?setPage('listing'):tool==='Payment Structure'?setPage('paymentStructure'):undefined}><span className="tool-number">{String(index+1).padStart(2,'0')}</span><span className="tool-name">{tool}</span>{tool==='Listing'&&<span className="tool-count">{listings.length} saved</span>}</button>)}</div>
       <div className="dashboard-account"><div className="profile-summary"><div><span className="summary-label">REN NUMBER</span><strong>{profile.renNumber}</strong></div><div><span className="summary-label">AGENCY</span><strong>{profile.agency}</strong></div></div><button className="edit-profile-button" type="button" onClick={()=>setPage('profile')}>Edit personal information</button></div>
+    </section> : page === 'paymentStructure' ? <section className="workspace-page payment-structure-page">
+      <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Payment Structure</h1><p>Select a payment structure category.</p></div>
+      <div className="payment-structure-options">
+        {['Rental','Subsale','Project'].map((option,index)=><div className="payment-structure-option" key={option}><span className="tool-number">{String(index+1).padStart(2,'0')}</span><strong>{option}</strong></div>)}
+      </div>
     </section> : page === 'inspection' ? <section className="workspace-page">
       <div className="workspace-heading"><button className="back-link" type="button" onClick={()=>setPage('dashboard')}>← Dashboard</button><div className="eyebrow">PROPERTY WORKSPACE</div><h1>Inspection</h1><p>Fill in the property details below. Your progress is saved on this device.</p></div>
       <form onSubmit={e=>{e.preventDefault();setPage('signature')}} className="inspection-form">
