@@ -154,7 +154,7 @@ function CompassField({ value, onChange }: { value: string | string[]; onChange:
       <div className="compass-reading">{heading === null ? 'Waiting for compass…' : `${heading}°`}</div>
       {sensorError && <p className="compass-error">{sensorError}</p>}
       <p className="compass-hint">Point the top of your phone towards the property’s facing direction.</p>
-      <button type="button" className="primary-button" disabled={heading === null} onClick={() => { onChange(`${heading}° — ${compassDirection(heading).full} (${compassDirection(heading).short})`); setOpen(false) }}>Save degree</button>
+      <button type="button" className="primary-button" disabled={heading === null} onClick={() => { onChange(`${heading ?? 0}° — ${compassDirection(heading ?? 0).full} (${compassDirection(heading ?? 0).short})`); setOpen(false) }}>Save degree</button>
     </div></div>}
     {sensorError && !open && <span className="compass-error">{sensorError}</span>}
   </div>
