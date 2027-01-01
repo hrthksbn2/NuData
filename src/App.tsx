@@ -264,6 +264,7 @@ function SignaturePad({ onChange }: { onChange: (data: string) => void }) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('nudata.theme.v1') || 'dark-luxury')
   const [needRefresh, setNeedRefresh] = useState(false)
   const [updateServiceWorker, setUpdateServiceWorker] = useState<(() => Promise<void>) | null>(null)
   const [profile, setProfile] = useState<Profile>(readProfile)
@@ -301,6 +302,7 @@ export default function App() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteError, setDeleteError] = useState('')
+  useEffect(() => { localStorage.setItem('nudata.theme.v1', theme) }, [theme])
   useEffect(() => { const updateSW = registerSW({ immediate: true, onNeedRefresh() { setNeedRefresh(true) } }); setUpdateServiceWorker(() => updateSW) }, [])
 
   useEffect(() => { setExternalImageLink(activeListing?.externalImageLink || activeListing?.telegramLink || '') }, [activeListing?.id])
@@ -486,8 +488,8 @@ TOTAL = *${money(String(handoverTotal))}*
       window.alert(error instanceof Error ? error.message : 'Unable to save this Listing. Your inspection is still here.')
     }
   }
-  return <main className="app-shell">
-    <header className="topbar"><button className="brand" type="button" onClick={() => page === 'inspection' || page === 'signature' ? requestInspectionExit() : setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></header>
+  return <main className="app-shell" data-theme={theme}>
+    <header className="topbar"><button className="brand" type="button" onClick={() => page === 'inspection' || page === 'signature' ? requestInspectionExit() : setPage('dashboard')}><span className="brand-mark">N</span><span>NuData</span></button><div className="topbar-tools"><label className="theme-picker"><span>THEME</span><select aria-label="Choose theme" value={theme} onChange={e=>setTheme(e.target.value)}><option value="dark-luxury">Dark Luxury</option><option value="light-architectural">Light Architectural</option><option value="graphite">Graphite</option></select></label><span className="workspace-label">PERSONAL REAL ESTATE WORKSPACE</span></div></header>
     {page === 'profile' ? <section className="profile-page">{recoveryMode ? <form className="profile-form" onSubmit={resetForgottenPassword}><h1>Reset Password</h1><label className="profile-row">Username<input value={recoveryUsername} onChange={e=>setRecoveryUsername(e.target.value)} required /></label><label className="profile-row">Recovery Key<input value={recoveryKeyInput} onChange={e=>setRecoveryKeyInput(e.target.value)} required /></label><label className="profile-row">New Password<input type="password" minLength={8} value={recoveryNewPassword} onChange={e=>setRecoveryNewPassword(e.target.value)} required /></label>{recoveryError&&<p className="delete-error">{recoveryError}</p>}<button className="continue-button" type="submit">Reset Password</button><button className="edit-profile-button" type="button" onClick={()=>setRecoveryMode(false)}>Back</button></form> : <>
       <div className="page-heading"><div className="eyebrow">GETTING STARTED</div><h1>Personal Information</h1><p>Enter your details to set up your NuData workspace.</p></div>
       <form className="profile-form" onSubmit={saveAndContinue}><div className="profile-grid" aria-label="Personal information fields">
