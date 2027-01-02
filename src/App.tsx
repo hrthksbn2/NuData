@@ -49,8 +49,7 @@ const sections = [
     { id: 'bathrooms', label: 'Number of Bathrooms', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'bathroomsOther', otherPlaceholder: 'Enter number' },
     { id: 'parking', label: 'Number of Parking', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'parkingOther', otherPlaceholder: 'Enter number' },
     { id: 'parkingLevel', label: 'Parking Level', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'parkingLevelOther', otherPlaceholder: 'Enter number' },
-    { id: 'facilityOptions', label: 'Facilities', type: 'multi', options: ['Gated & Guarded','Swimming Pool','Playground','Surau','Convenience Store','Gymnasium','Jogging Track','Badminton Court','Futsal Court','Tennis Court','BBQ Area','Post Hub','Kindergarten'] },
-    { id: 'facilities', label: 'Other Facilities', type: 'textarea', placeholder: 'Enter other available facilities' },
+    { id: 'facilityOptions', label: 'Facilities', type: 'multiCustom', options: ['Gated & Guarded','Swimming Pool','Playground','Surau','Convenience Store','Gymnasium','Jogging Track','Badminton Court','Futsal Court','Tennis Court','BBQ Area','Post Hub','Kindergarten'] },
     { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
     { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
     { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
@@ -66,10 +65,8 @@ const sections = [
   ]},
   { title: 'Condition & Renovation', fields: [
     { id: 'renovation', label: 'Renovation', type: 'choice', options: ['No','Extension','Major Work','Legal Document (CF)'] },
-    { id: 'renovationType', label: 'Type of Renovation', type: 'multi', options: ['Structure','Electrical','Plumbing','Waterproofing','Floor / Wall / Ceiling','Doors / Windows','Kitchen','Fixtures','New Paint'] },
-    { id: 'renovationNotes', label: 'Other Renovation Notes', type: 'textarea', placeholder: 'Additional renovation details' },
-    { id: 'defects', label: 'Defects', type: 'multi', options: ['Structural Defects','Roof Leakage / Waterproofing','Major Plumbing / Concealed Leakage','Electrical Defects','Termite Infestation','Serious Mould / Dampness','Sewerage / Drainage Defects'] },
-    { id: 'defectNotes', label: 'Other Defect Notes', type: 'textarea', placeholder: 'Additional defect details' }
+    { id: 'renovationType', label: 'Type of Renovation', type: 'multiCustom', options: ['Structure','Electrical','Plumbing','Waterproofing','Floor / Wall / Ceiling','Doors / Windows','Kitchen','Fixtures','New Paint'] },
+    { id: 'defects', label: 'Defects', type: 'multiCustom', options: ['Structural Defects','Roof Leakage / Waterproofing','Major Plumbing / Concealed Leakage','Electrical Defects','Termite Infestation','Serious Mould / Dampness','Sewerage / Drainage Defects'] }
   ]},
   { title: 'Selling Points', fields: [
     { id: 'sellingPoints', label: 'Selling Points', type: 'multi', options: ['Rental Demand','Low Maintenance Fee','Gated & Guarded','Active Community','Near Highway Access','Near Public Transport','Extra Land','Facing Open','Corner Lot','Fully Furnished','New Development Township','Matured Township'] },
@@ -202,7 +199,22 @@ function PhoneField({ value, onChange, className = 'field-input', wrapperClassNa
 }
 
 function Field({ field, value, onChange, disabled = false }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void; disabled?: boolean }) {
+  const [customDraft, setCustomDraft] = useState('')
   if (field.type === 'choice' || field.type === 'choiceOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="radio" name={field.id} checked={value === option} onChange={() => onChange(option)} /><span>{option}</span></label>)}</div>{field.type === 'choiceOther' && (value === 'Others' || value === 'More') && <input className="field-input choice-other-input" type="number" min="0" max="100" step="0.01" value={typeof field.otherValue === 'string' ? field.otherValue : ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter value'} />}</>
+  if (field.type === 'multiCustom') {
+    const selected = Array.isArray(value) ? value : []
+    const options = [...field.options, ...(field.customOptions || [])]
+    function addCustomOption(event: FormEvent) {
+      event.preventDefault()
+      const next = customDraft.trim()
+      if (!next) return
+      const existing = (field.customOptions || []).some((item: string) => item.toLowerCase() === next.toLowerCase()) || field.options.some((item: string) => item.toLowerCase() === next.toLowerCase())
+      if (!existing) field.onAddCustom?.(next)
+      if (!selected.includes(next)) onChange([...selected, next])
+      setCustomDraft('')
+    }
+    return <><div className="choice-list">{options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={selected.includes(option)} onChange={e => onChange(e.target.checked ? [...selected, option] : selected.filter(item => item !== option))}/><span>{option}</span></label>)}<button type="button" className="choice others-choice" onClick={() => document.getElementById(`${field.id}-custom-entry`)?.focus()}>Others +</button></div><form className="custom-choice-form" onSubmit={addCustomOption}><input id={`${field.id}-custom-entry`} className="field-input choice-other-input" value={customDraft} onChange={e => setCustomDraft(e.target.value)} placeholder={`Enter ${field.label.toLowerCase()}`} aria-label={`Add ${field.label.toLowerCase()}`}/><button type="submit" className="edit-profile-button" disabled={!customDraft.trim()}>Add</button></form></>
+  }
   if (field.type === 'multi' || field.type === 'multiOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && (value.includes(option) || (option === 'Others' && value.includes('More')))} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value.filter(x => x !== 'More') : []), option] : (Array.isArray(value) ? value.filter(x => x !== option && !(option === 'Others' && x === 'More')) : []))} /><span>{option}</span></label>)}</div>{field.type === 'multiOther' && Array.isArray(value) && (value.includes('Others') || value.includes('More')) && <input className="field-input choice-other-input" type="number" min="1" step="1" value={field.otherValue || ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter number'} />}</>
   if (field.type === 'compass') return <CompassField value={value} onChange={v => onChange(v)} />
   if (field.type === 'tel') return <PhoneField value={typeof value === 'string' ? value : ''} onChange={onChange} />
@@ -567,7 +579,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="calculation-line calculation-result"><span>{calculationRate === null ? "Nett Profit (RPGT pending)" : "Nett Profit"}</span><strong>{formatRM(calculationNettProfit)}</strong></div>
             </div>
           </div>
-        </div> : <div className="inspection-fields">{section.fields.filter(field => field.id !== 'leaseEnd' || data.tenure === 'LeaseHold').map(field=>{const fieldConfig = 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; const fullWidthFields = ['position','propertyType','renovation','renovationType','defects','sellingPoints','facilityOptions']; const arrearsDependencies: Record<string,string> = {utilitiesAmount:'utilitiesArrears',assessmentAmount:'assessmentArrears',quitRentAmount:'quitRentArrears',maintenanceArrearsAmount:'maintenanceArrears'}; const isWide = ('type' in field && field.type === 'textarea') || fullWidthFields.includes(field.id); const isDisabled = Boolean(arrearsDependencies[field.id] && data[arrearsDependencies[field.id]] === 'No'); return <div className={'inspection-field '+(isWide?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && (field.type==='multi' || field.type==='multiOther')?[]:'')} onChange={v=>updateData(field.id,v)} disabled={isDisabled}/></div>})}</div>}</section>)}
+        </div> : <div className="inspection-fields">{section.fields.filter(field => field.id !== 'leaseEnd' || data.tenure === 'LeaseHold').map(field=>{const fieldConfig = 'type' in field && field.type === 'multiCustom' ? {...field, customOptions: Array.isArray(data[`${field.id}CustomOptions`]) ? data[`${field.id}CustomOptions`] : [], onAddCustom: (v: string) => updateData(`${field.id}CustomOptions`, [...(Array.isArray(data[`${field.id}CustomOptions`]) ? data[`${field.id}CustomOptions`] as string[] : []), v])} : 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; const fullWidthFields = ['position','propertyType','renovation','renovationType','defects','sellingPoints','facilityOptions']; const arrearsDependencies: Record<string,string> = {utilitiesAmount:'utilitiesArrears',assessmentAmount:'assessmentArrears',quitRentAmount:'quitRentArrears',maintenanceArrearsAmount:'maintenanceArrears'}; const isWide = ('type' in field && field.type === 'textarea') || fullWidthFields.includes(field.id); const isDisabled = Boolean(arrearsDependencies[field.id] && data[arrearsDependencies[field.id]] === 'No'); return <div className={'inspection-field '+(isWide?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && (field.type==='multi' || field.type==='multiOther')?[]:'')} onChange={v=>updateData(field.id,v)} disabled={isDisabled}/></div>})}</div>}</section>)}
         <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={requestInspectionExit}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
