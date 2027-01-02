@@ -110,4 +110,4 @@
 .field-input:disabled{color:#8f98a7;background:#eef1f5;border-color:#e5e8ee;cursor:not-allowed;opacity:1}.field-input:disabled::placeholder{color:#aeb6c2;opacity:1}
 
 /* Repeatable custom checkbox choices for Inspection. */
-.custom-choice-form{display:flex;align-items:center;gap:8px;margin-top:8px}.custom-choice-form .choice-other-input{flex:1;min-width:0;max-width:none;margin-top:0}.custom-choice-form .edit-profile-button{flex:0 0 auto;min-height:40px}.custom-choice-form .edit-profile-button:disabled{opacity:.45;cursor:not-allowed}.others-choice{font:inherit}
+.custom-choice-form{display:flex;align-items:center;gap:8px;margin-top:8px}.custom-choice-form .choice-other-input{flex:1;min-width:0;max-width:none;margin-top:0}.custom-choice-form .edit-profile-button{flex:0 0 auto;min-height:40px}.custom-choice-form .edit-profile-button:disabled{opacity:.45;cursor:not-allowed}.choice.others-choice{font-family:inherit;font-size:11px;font-weight:inherit;line-height:normal;min-height:31px;padding:5px 9px;}
