@@ -76,9 +76,8 @@ const sections = [
     { id: 'sellingTimeline', label: 'Selling Timeline', type: 'choice', options: ['ASAP','Due'] }, { id: 'sellingDue', label: 'Due Date', type: 'date' },
     { id: 'lowBooking', label: 'Low Booking?', type: 'choice', options: ['3.24%','1%','Lowest'] }, { id: 'lowestBooking', label: 'Lowest Booking (RM)', type: 'number', placeholder: '0.00' },
     { id: 'exclusiveAgent', label: 'Exclusive Agent', type: 'choice', options: ['No','Yes'] },
-    { id: 'viewingTime', label: 'Viewing Time', type: 'multi', options: ['Anytime','Non Office Hour','Weekend Only'] },
-    { id: 'keyHandOver', label: 'Viewing Key Hand Over', type: 'choice', options: ['No','Collect','Entrusted'] },
-    { id: 'sellingOther', label: 'Other Arrangement Notes', type: 'textarea', placeholder: 'Additional arrangement details' }
+    { id: 'viewingTime', label: 'Viewing Time', type: 'multiCustom', options: ['Anytime','Non Office Hour','Weekend Only'] },
+    { id: 'keyHandOver', label: 'Viewing Key Hand Over', type: 'choice', options: ['No','Collect','Entrusted'] }
   ]},
   { title: 'Calculation', fields: [] }
 ] as const
