@@ -41,7 +41,7 @@ const sections = [
     { id: 'underRefinance', label: 'Under Refinance?', type: 'choice', options: ['No','Yes'] },
     { id: 'redemption', label: 'Redemption Statement?', type: 'choice', options: ['No','Yes'] },
     { id: 'discharge', label: 'Discharge of Charge?', type: 'choice', options: ['No','Yes'] },
-    { id: 'caveat', label: 'Caveat?', type: 'choice', options: ['No','Private','Registrar'] }, { id: 'bank', label: 'Bank', placeholder: 'Bank name' },
+    { id: 'caveat', label: 'Caveat?', type: 'choice', options: ['No','Private','Registrar'] },
     { id: 'tenancyStatus', label: 'Tenancy Status?', type: 'choice', options: ['Vacant','Rented','Own Stay'] }, { id: 'ownLawyer', label: 'Own Lawyer?', type: 'choice', options: ['No','Yes'] }
   ]},
   { title: 'Property Details & Valuation', fields: [
@@ -55,8 +55,8 @@ const sections = [
     { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
     { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
     { id: 'maintenanceFee', label: 'Maintenance Fee (RM / Month)', type: 'number', placeholder: '0.00' }, { id: 'sinkingFund', label: 'Sinking Fund Fee (RM / Month)', type: 'number', placeholder: '0.00' },
-    { id: 'outstandingLoan', label: 'Outstanding Loan (RM)', type: 'number', placeholder: '0.00' }, { id: 'nettNeeded', label: 'Nett Needed', type: 'choice', options: ['Max','RM'] },
-    { id: 'nettNeededAmount', label: 'Nett Needed Amount (RM)', type: 'number', placeholder: '0.00' }
+    { id: 'outstandingLoan', label: 'Outstanding Loan (RM)', type: 'number', placeholder: '0.00' }, { id: 'bank', label: 'Bank', placeholder: 'Bank name' },
+    { id: 'nettNeeded', label: 'Nett Needed', type: 'choice', options: ['Max','RM'] }, { id: 'nettNeededAmount', label: 'Nett Needed Amount (RM)', type: 'number', placeholder: '0.00' }
   ]},
   { title: 'Financing, Legal & Arrears', fields: [
     { id: 'utilitiesArrears', label: 'Utilities Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'utilitiesAmount', label: 'Utilities Arrears (RM)', type: 'number', placeholder: '0.00' },
@@ -201,14 +201,14 @@ function PhoneField({ value, onChange, className = 'field-input', wrapperClassNa
   return <span className={wrapperClassName}><input id={id} className={className} type="tel" inputMode="tel" autoComplete="tel" value={displayValue} onFocus={() => { if (!displayValue) onChange('+60'); }} onChange={e => onChange(e.target.value)} placeholder="+60" /></span>;
 }
 
-function Field({ field, value, onChange }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void }) {
+function Field({ field, value, onChange, disabled = false }: { field: any; value: string | string[]; onChange: (v: string | string[]) => void; disabled?: boolean }) {
   if (field.type === 'choice' || field.type === 'choiceOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="radio" name={field.id} checked={value === option} onChange={() => onChange(option)} /><span>{option}</span></label>)}</div>{field.type === 'choiceOther' && value === 'Others' && <input className="field-input choice-other-input" type="number" min="0" max="100" step="0.01" value={typeof field.otherValue === 'string' ? field.otherValue : ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter value'} />}</>
   if (field.type === 'multi' || field.type === 'multiOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && value.includes(option)} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value : []), option] : (Array.isArray(value) ? value : []).filter(x => x !== option))} /><span>{option}</span></label>)}</div>{field.type === 'multiOther' && Array.isArray(value) && value.includes('More') && <input className="field-input choice-other-input" type="number" min="1" step="1" value={field.otherValue || ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter number'} />}</>
   if (field.type === 'compass') return <CompassField value={value} onChange={v => onChange(v)} />
   if (field.type === 'tel') return <PhoneField value={typeof value === 'string' ? value : ''} onChange={onChange} />
   if (field.type === 'textarea') return <textarea className="field-input field-textarea" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
   if (field.type === 'date') return <label className="date-field"><span className={value ? 'date-field-value' : 'date-field-placeholder'}>{typeof value === 'string' && value ? new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'DD / MM / YYYY'}</span><input className="field-input date-field-native" type="date" value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} aria-label={field.label} /></label>
-  return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} />
+  return <input className="field-input" type={field.type === 'number' ? 'number' : field.type === 'tel' ? 'tel' : 'text'} value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)} placeholder={field.placeholder || ''} disabled={disabled} />
 }
 
 function ListingCard({ item, index, total, onOpen }: { item: Listing; index: number; total: number; onOpen: () => void }) {
@@ -567,7 +567,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="calculation-line calculation-result"><span>{calculationRate === null ? "Nett Profit (RPGT pending)" : "Nett Profit"}</span><strong>{formatRM(calculationNettProfit)}</strong></div>
             </div>
           </div>
-        </div> : <div className="inspection-fields">{section.fields.map(field=>{const fieldConfig = 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; const fullWidthFields = ['propertyType','renovation','renovationType','defects','sellingPoints','facilityOptions']; const isWide = ('type' in field && field.type === 'textarea') || fullWidthFields.includes(field.id); return <div className={'inspection-field '+(isWide?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && (field.type==='multi' || field.type==='multiOther')?[]:'')} onChange={v=>updateData(field.id,v)}/></div>})}</div>}</section>)}
+        </div> : <div className="inspection-fields">{section.fields.map(field=>{const fieldConfig = 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; const fullWidthFields = ['position','propertyType','renovation','renovationType','defects','sellingPoints','facilityOptions']; const arrearsDependencies: Record<string,string> = {utilitiesAmount:'utilitiesArrears',assessmentAmount:'assessmentArrears',quitRentAmount:'quitRentArrears',maintenanceArrearsAmount:'maintenanceArrears'}; const isWide = ('type' in field && field.type === 'textarea') || fullWidthFields.includes(field.id); const isDisabled = Boolean(arrearsDependencies[field.id] && data[arrearsDependencies[field.id]] === 'No'); return <div className={'inspection-field '+(isWide?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && (field.type==='multi' || field.type==='multiOther')?[]:'')} onChange={v=>updateData(field.id,v)} disabled={isDisabled}/></div>})}</div>}</section>)}
         <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={requestInspectionExit}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
