@@ -566,7 +566,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="calculation-line"><span>Outstanding Loan (from Property Details)</span><strong>{formatRM(calculationLoan)}</strong></div>
               <div className="calculation-line"><span>Agent Fee Basis</span><strong>{agentFeePriceSource === 'lastPrice' ? 'Last Price' : 'Asking Price'} · {formatRM(calculationAgentFeeBase)}</strong></div>
               <div className="calculation-fields">
-                <div className="inspection-field"><span className="inspection-label">Calculate Agent Fee From</span><div className="choice-list">
+                <div className="inspection-field calculation-agent-fee-source"><span className="inspection-label">Calculate Agent Fee From</span><div className="choice-list calculation-agent-fee-options">
                   <label className="choice"><input type="radio" name="agentFeePriceSource" checked={agentFeePriceSource === 'askingPrice'} onChange={() => updateData('agentFeePriceSource', 'askingPrice')} /><span>Asking Price</span></label>
                   <label className="choice"><input type="radio" name="agentFeePriceSource" checked={agentFeePriceSource === 'lastPrice'} onChange={() => updateData('agentFeePriceSource', 'lastPrice')} /><span>Last Price</span></label>
                 </div></div>
