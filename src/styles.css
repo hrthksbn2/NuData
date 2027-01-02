@@ -111,3 +111,6 @@
 
 /* Repeatable custom checkbox choices for Inspection. */
 .custom-choice-form{display:flex;align-items:center;gap:8px;margin-top:8px}.custom-choice-form .choice-other-input{flex:1;min-width:0;max-width:none;margin-top:0}.custom-choice-form .edit-profile-button{flex:0 0 auto;min-height:40px}.custom-choice-form .edit-profile-button:disabled{opacity:.45;cursor:not-allowed}.choice.others-choice{font-family:inherit;font-size:11px;font-weight:inherit;line-height:normal;min-height:31px;padding:5px 9px;}
+
+/* Full-width side-by-side options for the agent fee basis selector. */
+.calculation-agent-fee-source{grid-column:1/-1}.calculation-agent-fee-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.calculation-agent-fee-options .choice{width:100%;justify-content:center}
