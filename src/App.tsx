@@ -49,7 +49,8 @@ const sections = [
     { id: 'bathrooms', label: 'Number of Bathrooms', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'bathroomsOther', otherPlaceholder: 'Enter number' },
     { id: 'parking', label: 'Number of Parking', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'parkingOther', otherPlaceholder: 'Enter number' },
     { id: 'parkingLevel', label: 'Parking Level', type: 'multiOther', options: ['1','2','3','4','5','6','More'], otherId: 'parkingLevelOther', otherPlaceholder: 'Enter number' },
-    { id: 'facilities', label: 'Facilities', type: 'textarea', placeholder: 'Enter available facilities' },
+    { id: 'facilityOptions', label: 'Facilities', type: 'multi', options: ['Gated & Guarded','Swimming Pool','Playground','Surau','Convenience Store','Gymnasium','Jogging Track','Badminton Court','Futsal Court','Tennis Court','BBQ Area','Post Hub','Kindergarten'] },
+    { id: 'facilities', label: 'Other Facilities', type: 'textarea', placeholder: 'Enter other available facilities' },
     { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
     { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
     { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
@@ -565,7 +566,7 @@ TOTAL = *${money(String(handoverTotal))}*
               <div className="calculation-line calculation-result"><span>{calculationRate === null ? "Nett Profit (RPGT pending)" : "Nett Profit"}</span><strong>{formatRM(calculationNettProfit)}</strong></div>
             </div>
           </div>
-        </div> : <div className="inspection-fields">{section.fields.map(field=>{const fieldConfig = 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; return <div className={'inspection-field '+('type' in field && field.type==='textarea'?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && field.type==='multi'?[]:'')} onChange={v=>updateData(field.id,v)}/></div>})}</div>}</section>)}
+        </div> : <div className="inspection-fields">{section.fields.map(field=>{const fieldConfig = 'type' in field && (field.type === 'choiceOther' || field.type === 'multiOther') && 'otherId' in field ? {...field, otherValue: data[field.otherId] || '', onOtherChange: (v: string) => updateData(field.otherId, v)} : field; const fullWidthFields = ['propertyType','renovation','renovationType','defects','sellingPoints','facilityOptions']; const isWide = ('type' in field && field.type === 'textarea') || fullWidthFields.includes(field.id); return <div className={'inspection-field '+(isWide?'wide-field':'')} key={field.id}><label className="inspection-label">{field.label}</label><Field field={fieldConfig} value={data[field.id] ?? ('type' in field && (field.type==='multi' || field.type==='multiOther')?[]:'')} onChange={v=>updateData(field.id,v)}/></div>})}</div>}</section>)}
         <div className="inspection-actions"><button className="edit-profile-button" type="button" onClick={requestInspectionExit}>Back to dashboard</button><button className="continue-button" type="submit">Proceed to signature <span>→</span></button></div>
       </form>
     </section> : page === 'signature' ? <section className="workspace-page signature-page">
