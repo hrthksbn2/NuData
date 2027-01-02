@@ -205,8 +205,7 @@ function Field({ field, value, onChange, disabled = false }: { field: any; value
   if (field.type === 'multiCustom') {
     const selected = Array.isArray(value) ? value : []
     const options = [...field.options, ...(field.customOptions || [])]
-    function addCustomOption(event: FormEvent) {
-      event.preventDefault()
+    function addCustomOption() {
       const next = customDraft.trim()
       if (!next) return
       const existing = (field.customOptions || []).some((item: string) => item.toLowerCase() === next.toLowerCase()) || field.options.some((item: string) => item.toLowerCase() === next.toLowerCase())
@@ -215,7 +214,7 @@ function Field({ field, value, onChange, disabled = false }: { field: any; value
       setCustomDraft('')
       setShowCustomEntry(false)
     }
-    return <><div className="choice-list">{options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={selected.includes(option)} onChange={e => onChange(e.target.checked ? [...selected, option] : selected.filter(item => item !== option))}/><span>{option}</span></label>)}<button type="button" className="choice others-choice" onClick={() => setShowCustomEntry(true)}>Others +</button></div>{showCustomEntry && <form className="custom-choice-form" onSubmit={addCustomOption}><input id={`${field.id}-custom-entry`} autoFocus className="field-input choice-other-input" value={customDraft} onChange={e => setCustomDraft(e.target.value)} placeholder={`Enter ${field.label.toLowerCase()}`} aria-label={`Add ${field.label.toLowerCase()}`}/><button type="submit" className="edit-profile-button" disabled={!customDraft.trim()}>Add</button></form>}</>
+    return <><div className="choice-list">{options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={selected.includes(option)} onChange={e => onChange(e.target.checked ? [...selected, option] : selected.filter(item => item !== option))}/><span>{option}</span></label>)}<button type="button" className="choice others-choice" onClick={() => setShowCustomEntry(true)}>Others +</button></div>{showCustomEntry && <div className="custom-choice-form"><input id={`${field.id}-custom-entry`} autoFocus className="field-input choice-other-input" value={customDraft} onChange={e => setCustomDraft(e.target.value)} onKeyDown={e => {if (e.key === 'Enter') {e.preventDefault(); addCustomOption()}}} placeholder={`Enter ${field.label.toLowerCase()}`} aria-label={`Add ${field.label.toLowerCase()}`}/><button type="button" className="edit-profile-button" disabled={!customDraft.trim()} onClick={addCustomOption}>Add</button></div>}</>
   }
   if (field.type === 'multi' || field.type === 'multiOther') return <><div className="choice-list">{field.options.map((option: string) => <label className="choice" key={option}><input type="checkbox" checked={Array.isArray(value) && (value.includes(option) || (option === 'Others' && value.includes('More')))} onChange={e => onChange(e.target.checked ? [...(Array.isArray(value) ? value.filter(x => x !== 'More') : []), option] : (Array.isArray(value) ? value.filter(x => x !== option && !(option === 'Others' && x === 'More')) : []))} /><span>{option}</span></label>)}</div>{field.type === 'multiOther' && Array.isArray(value) && (value.includes('Others') || value.includes('More')) && <input className="field-input choice-other-input" type="number" min="1" step="1" value={field.otherValue || ''} onChange={e => field.onOtherChange?.(e.target.value)} placeholder={field.otherPlaceholder || 'Enter number'} />}</>
   if (field.type === 'compass') return <CompassField value={value} onChange={v => onChange(v)} />
