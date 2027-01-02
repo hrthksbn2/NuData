@@ -76,7 +76,7 @@ const sections = [
     { id: 'otherSellingPoints', label: 'Other Selling Points', type: 'textarea', placeholder: 'Other advantages' }
   ]},
   { title: 'Selling Arrangement', fields: [
-    { id: 'agentCommission', label: "Agent's Commission", type: 'choiceOther', options: ['3.24%', 'Others'], otherId: 'agentCommissionOther', otherPlaceholder: 'Enter commission (%)' },
+    { id: 'agentCommission', label: "Agent's Commission", type: 'choiceOther', options: ['3.24%', 'More'], otherId: 'agentCommissionOther', otherPlaceholder: 'Enter commission (%)' },
     { id: 'sellingTimeline', label: 'Selling Timeline', type: 'choice', options: ['ASAP','Due'] }, { id: 'sellingDue', label: 'Due Date', type: 'date' },
     { id: 'lowBooking', label: 'Low Booking?', type: 'choice', options: ['3.24%','1%','Lowest'] }, { id: 'lowestBooking', label: 'Lowest Booking (RM)', type: 'number', placeholder: '0.00' },
     { id: 'exclusiveAgent', label: 'Exclusive Agent', type: 'choice', options: ['No','Yes'] },
@@ -383,7 +383,8 @@ export default function App() {
   const calculationPurchasePrice = Number(data.calcPurchasePrice || 0)
   const agentFeePriceSource = String(data.agentFeePriceSource || 'askingPrice')
   const calculationAgentFeeBase = Number(data[agentFeePriceSource === 'lastPrice' ? 'lastPrice' : 'askingPrice'] || 0)
-  const calculationAgentFeeRate = Number(data.agentFeeRate ?? '3.24')
+  const selectedAgentCommission = String(data.agentCommission || '')
+  const calculationAgentFeeRate = selectedAgentCommission === '3.24%' ? 3.24 : (selectedAgentCommission === 'More' || selectedAgentCommission === 'Others' ? Number(data.agentCommissionOther || 0) : 0)
   const calculationAgentFee = calculationAgentFeeBase * (Number.isFinite(calculationAgentFeeRate) ? calculationAgentFeeRate : 0) / 100
   const calculationLegalAndStampDuty = Number(data.calcLegalAndStampDuty ?? (Number(data.calcLegalFee || 0) + Number(data.calcStampDuty || 0)))
   const calculationGain = calculationSellingPrice - calculationPurchasePrice - calculationAgentFee - calculationLegalAndStampDuty
@@ -558,7 +559,7 @@ TOTAL = *${money(String(handoverTotal))}*
                   <label className="choice"><input type="radio" name="agentFeePriceSource" checked={agentFeePriceSource === 'askingPrice'} onChange={() => updateData('agentFeePriceSource', 'askingPrice')} /><span>Asking Price</span></label>
                   <label className="choice"><input type="radio" name="agentFeePriceSource" checked={agentFeePriceSource === 'lastPrice'} onChange={() => updateData('agentFeePriceSource', 'lastPrice')} /><span>Last Price</span></label>
                 </div></div>
-                <label className="inspection-field"><span className="inspection-label">Owner Agreed Agent Fee (%)</span><input className="field-input" type="number" min="0" max="100" step="0.01" value={data.agentFeeRate ?? '3.24'} onChange={e=>updateData('agentFeeRate',e.target.value)} placeholder="3.24" /></label>
+
               </div>
               <div className="calculation-line"><span>Agent Fee ({Number.isFinite(calculationAgentFeeRate) ? calculationAgentFeeRate : 0}%)</span><strong>{formatRM(calculationAgentFee)}</strong></div>
               <label className="inspection-field"><span className="inspection-label">Legal Fee + Stamp Duty (RM)</span><input className="field-input" type="number" min="0" value={data.calcLegalAndStampDuty ?? (data.calcLegalFee || data.calcStampDuty ? String(Number(data.calcLegalFee || 0) + Number(data.calcStampDuty || 0)) : '')} onChange={e=>updateData('calcLegalAndStampDuty',e.target.value)} placeholder="Enter combined amount"/></label>
