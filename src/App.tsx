@@ -45,19 +45,19 @@ const sections = [
     { id: 'tenancyStatus', label: 'Tenancy Status?', type: 'choice', options: ['Vacant','Rented','Own Stay'] }, { id: 'ownLawyer', label: 'Own Lawyer?', type: 'choice', options: ['No','Yes'] }
   ]},
   { title: 'Property Details & Valuation', fields: [
+    { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
     { id: 'bedrooms', label: 'Number of Bedrooms', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'bedroomsOther', otherPlaceholder: 'Enter number' },
     { id: 'bathrooms', label: 'Number of Bathrooms', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'bathroomsOther', otherPlaceholder: 'Enter number' },
     { id: 'parking', label: 'Number of Parking', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'parkingOther', otherPlaceholder: 'Enter number' },
     { id: 'parkingLevel', label: 'Parking Level', type: 'multiOther', options: ['1','2','3','4','5','6','Others'], otherId: 'parkingLevelOther', otherPlaceholder: 'Enter number' },
     { id: 'facilityOptions', label: 'Facilities', type: 'multiCustom', options: ['Gated & Guarded','Swimming Pool','Playground','Surau','Convenience Store','Gymnasium','Jogging Track','Badminton Court','Futsal Court','Tennis Court','BBQ Area','Post Hub','Kindergarten'] },
-    { id: 'landArea', label: 'Land Area (sqft)', type: 'number', placeholder: '0' }, { id: 'builtUp', label: 'Built-up Size (sqft)', type: 'number', placeholder: '0' },
-    { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
-    { id: 'maintenanceFee', label: 'Maintenance Fee (RM / Month)', type: 'number', placeholder: '0.00' }, { id: 'sinkingFund', label: 'Sinking Fund Fee (RM / Month)', type: 'number', placeholder: '0.00' },
-    { id: 'outstandingLoan', label: 'Outstanding Loan (RM)', type: 'number', placeholder: '0.00' }, { id: 'bank', label: 'Bank', placeholder: 'Bank name' },
-    { id: 'nettNeeded', label: 'Nett Needed', type: 'choice', options: ['Max','RM'] }, { id: 'nettNeededAmount', label: 'Nett Needed Amount (RM)', type: 'number', placeholder: '0.00' }
+    { id: 'maintenanceFee', label: 'Maintenance Fee (RM / Month)', type: 'number', placeholder: '0.00' }, { id: 'sinkingFund', label: 'Sinking Fund Fee (RM / Month)', type: 'number', placeholder: '0.00' }
   ]},
   { title: 'Financing, Legal & Arrears', fields: [
+    { id: 'purchaseDate', label: 'Purchase Date', type: 'date' }, { id: 'marketValue', label: 'Market Value (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'askingPrice', label: 'Asking Price (RM)', type: 'number', placeholder: '0.00' }, { id: 'lastPrice', label: 'Last Price (RM)', type: 'number', placeholder: '0.00' },
+    { id: 'outstandingLoan', label: 'Outstanding Loan (RM)', type: 'number', placeholder: '0.00' }, { id: 'bank', label: 'Bank', placeholder: 'Bank name' },
+    { id: 'nettNeeded', label: 'Nett Needed', type: 'choice', options: ['Max','RM'] }, { id: 'nettNeededAmount', label: 'Nett Needed Amount (RM)', type: 'number', placeholder: '0.00' },
     { id: 'utilitiesArrears', label: 'Utilities Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'utilitiesAmount', label: 'Utilities Arrears (RM)', type: 'number', placeholder: '0.00' },
     { id: 'assessmentArrears', label: 'Assessment Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'assessmentAmount', label: 'Assessment Arrears (RM)', type: 'number', placeholder: '0.00' },
     { id: 'quitRentArrears', label: 'Quit Rent Arrears?', type: 'choice', options: ['No','Yes'] }, { id: 'quitRentAmount', label: 'Quit Rent Arrears (RM)', type: 'number', placeholder: '0.00' },
