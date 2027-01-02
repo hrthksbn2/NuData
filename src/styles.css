@@ -105,3 +105,6 @@
  .listing-record-info>span{font-size:11px}
  .listing-record-info small{font-size:9px}
 }
+
+/* Disabled Inspection amounts when arrears are marked No. */
+.field-input:disabled{color:#8f98a7;background:#eef1f5;border-color:#e5e8ee;cursor:not-allowed;opacity:1}.field-input:disabled::placeholder{color:#aeb6c2;opacity:1}
