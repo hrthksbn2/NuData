@@ -69,8 +69,7 @@ const sections = [
     { id: 'defects', label: 'Defects', type: 'multiCustom', options: ['Structural Defects','Roof Leakage / Waterproofing','Major Plumbing / Concealed Leakage','Electrical Defects','Termite Infestation','Serious Mould / Dampness','Sewerage / Drainage Defects'] }
   ]},
   { title: 'Selling Points', fields: [
-    { id: 'sellingPoints', label: 'Selling Points', type: 'multi', options: ['Rental Demand','Low Maintenance Fee','Gated & Guarded','Active Community','Near Highway Access','Near Public Transport','Extra Land','Facing Open','Corner Lot','Fully Furnished','New Development Township','Matured Township'] },
-    { id: 'otherSellingPoints', label: 'Other Selling Points', type: 'textarea', placeholder: 'Other advantages' }
+    { id: 'sellingPoints', label: 'Selling Points', type: 'multiCustom', options: ['Rental Demand','Low Maintenance Fee','Gated & Guarded','Active Community','Near Highway Access','Near Public Transport','Extra Land','Facing Open','Corner Lot','Fully Furnished','New Development Township','Matured Township'] }
   ]},
   { title: 'Selling Arrangement', fields: [
     { id: 'agentCommission', label: "Agent's Commission", type: 'choiceOther', options: ['3.24%', 'Others'], otherId: 'agentCommissionOther', otherPlaceholder: 'Enter commission (%)' },
